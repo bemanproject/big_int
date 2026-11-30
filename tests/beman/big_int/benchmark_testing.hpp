@@ -34,7 +34,7 @@ struct stopwatch {
   private:
     time_point_type m_start{now()}; // NOLINT(readability-identifier-naming)
 
-    BEMAN_BIG_INT_NOINLINE [[nodiscard]] static time_point_type now() {
+    [[nodiscard]] BEMAN_BIG_INT_NOINLINE static time_point_type now() {
         timespec ts{};
 
         const int ntsp{timespec_get(&ts, TIME_UTC)};
