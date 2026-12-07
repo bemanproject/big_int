@@ -57,7 +57,7 @@ TEST(Config, BitIntLimbCompatibility) {
     constexpr auto bit_int_limb_size = sizeof(bit_uint<129>) - sizeof(bit_uint<128>);
     constexpr auto big_int_limb_size = sizeof(BEMAN_BIG_INT_NAMESPACE::uint_multiprecision_t);
     // While we are not compatible with 128-bit UBILtype
-    // because that makes uint_multiprecision_t excessively large,
+    // because that would make uint_multiprecision_t excessively large,
     // we should be compatible in 32-bit and 64-bit cases.
     EXPECT_TRUE(bit_int_limb_size == big_int_limb_size || bit_int_limb_size == 16);
 #endif
