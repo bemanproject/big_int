@@ -47,4 +47,22 @@ TEST(Config, SimdMul) {
     EXPECT_EQ(simd_mul, BEMAN_BIG_INT_TEST_EXPECTED_SIMD_MUL != 0);
 }
 
+TEST(Config, BitIntLimbCompatibility) {
+#if BEMAN_BIG_INT_BITINT_MAXWIDTH > 64
+    // To be able to call runtime library functions like __mulbitint3,
+    // uint_multiprecision_t needs to have the same size as UBILtype,
+    // which is the limb type that wide _BitInt types are made of.
+    constexpr auto bit_int_limb_size = sizeof(bit_uint<65>) - sizeof(bit_uint<64>);
+    constexpr auto big_int_limb_size = sizeof(BEMAN_BIG_INT_NAMESPACE::uint_multiprecision_t);
+    EXPECT_EQ(bit_int_limb_size, big_int_limb_size);
+
+    // uint_multiprecision_t needs to have at least the alignment of UBILtype.
+    // It's okay if uint_multiprecision_t is over-aligned,
+    // although that shouldn't happen in practice.
+    constexpr auto bit_int_limb_alignment = alignof(bit_uint<65>);
+    constexpr auto big_int_limb_alignment = alignof(BEMAN_BIG_INT_NAMESPACE::uint_multiprecision_t);
+    EXPECT_GE(big_int_limb_alignment, bit_int_limb_alignment);
+#endif
+}
+
 } // namespace
