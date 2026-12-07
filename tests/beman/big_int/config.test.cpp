@@ -48,20 +48,27 @@ TEST(Config, SimdMul) {
 }
 
 TEST(Config, BitIntLimbCompatibility) {
-#if BEMAN_BIG_INT_BITINT_MAXWIDTH > 64
+    // We need at least 128 bits because below,
+    // it's indistinguishable whether the limb type is 64 or 128 bits large.
+#if BEMAN_BIG_INT_BITINT_MAXWIDTH > 128
     // To be able to call runtime library functions like __mulbitint3,
     // uint_multiprecision_t needs to have the same size as UBILtype,
     // which is the limb type that wide _BitInt types are made of.
-    constexpr auto bit_int_limb_size = sizeof(bit_uint<65>) - sizeof(bit_uint<64>);
+    constexpr auto bit_int_limb_size = sizeof(bit_uint<129>) - sizeof(bit_uint<128>);
     constexpr auto big_int_limb_size = sizeof(BEMAN_BIG_INT_NAMESPACE::uint_multiprecision_t);
-    EXPECT_EQ(bit_int_limb_size, big_int_limb_size);
+    // While we are not compatible with 128-bit UBILtype
+    // because that makes uint_multiprecision_t excessively large,
+    // we should be compatible in 32-bit and 64-bit cases.
+    EXPECT_TRUE(bit_int_limb_size == big_int_limb_size || bit_int_limb_size == 16);
+#endif
 
-    // uint_multiprecision_t needs to have at least the alignment of UBILtype.
-    // It's okay if uint_multiprecision_t is over-aligned,
-    // although that shouldn't happen in practice.
+    // For testing alignment, _BitInt(65) is enough.
+#if BEMAN_BIG_INT_BITINT_MAXWIDTH > 64
+    // uint_multiprecision_t needs to have the alignment of UBILtype,
+    // except that we don't aim for compatibility with 128-bit UBILtype.
     constexpr auto bit_int_limb_alignment = alignof(bit_uint<65>);
     constexpr auto big_int_limb_alignment = alignof(BEMAN_BIG_INT_NAMESPACE::uint_multiprecision_t);
-    EXPECT_GE(big_int_limb_alignment, bit_int_limb_alignment);
+    EXPECT_TRUE(big_int_limb_alignment == bit_int_limb_alignment || bit_int_limb_alignment == 16);
 #endif
 }
 
