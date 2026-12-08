@@ -71,6 +71,13 @@ jobs:
                   "tests": [{ "stdlibs": ["libstdc++"], "tests": ["Release.Default"]}]
                 }
               ]
+            },
+            { "versions": ["13"],
+              "tests": [
+                { "cxxversions": ["c++23"],
+                  "tests": [{ "stdlibs": ["libstdc++"], "tests": ["Release.Default"]}]
+                }
+              ]
             }
           ],
           "clang": [
@@ -100,6 +107,13 @@ jobs:
                   "tests": [
                     {"stdlibs": ["libstdc++", "libc++"], "tests": ["Release.Default"]}
                   ]
+                }
+              ]
+            },
+            { "versions": ["18", "17"],
+              "tests": [
+                { "cxxversions": ["c++26", "c++23"],
+                  "tests": [{"stdlibs": ["libc++"], "tests": ["Release.Default"]}]
                 }
               ]
             }
@@ -156,6 +170,39 @@ jobs:
           arch: arm64
       - run: cmake --preset ${{ matrix.preset }} --log-level=VERBOSE
       - run: cmake --workflow --preset ${{ matrix.preset }}
+
+  # Standalone job: the reusable build-and-test workflow's Clang images ship
+  # GCC 16's libstdc++, which Clang 17 and 18 cannot use, so its Clang 17/18
+  # rows test libc++ only. This job pairs the ubuntu-24.04 runner's own
+  # clang-17/clang-18 with its older libstdc++, where Clang < 19 lacks the
+  # sized deallocation overloads by default (bemanproject/big_int#429).
+  # Clang 17 gets libstdc++ 13: libstdc++ 14's <tuple> does not compile with
+  # Clang 17 in C++23 mode (GoogleTest itself fails).
+  clang-libstdcxx:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: "18", libstdcxx: "14", cxxversion: "26" }
+          - { version: "18", libstdcxx: "14", cxxversion: "23" }
+          - { version: "17", libstdcxx: "13", cxxversion: "26" }
+          - { version: "17", libstdcxx: "13", cxxversion: "23" }
+    name: "clang ${{ matrix.version }} c++${{ matrix.cxxversion }} libstdc++ ${{ matrix.libstdcxx }} Release"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: 4.3.3
+      - run: >-
+          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_STANDARD=${{ matrix.cxxversion }}
+          -DCMAKE_C_COMPILER=clang-${{ matrix.version }}
+          -DCMAKE_CXX_COMPILER=clang++-${{ matrix.version }}
+          -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/${{ matrix.libstdcxx }}
+          -DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=./infra/cmake/use-fetch-content.cmake
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure -j4
 
   # Standalone job: hosted runners are not guaranteed to have AVX-512 IFMA
   # hardware, so the IFMA=ON build and its kernel tests run under Intel SDE
@@ -248,6 +295,6 @@ jobs:
       - run: conan create . -s compiler.cppstd=23 --build=missing
 
   create-issue-when-fault:
-    needs: [preset-test, build-and-test, msvc-arm64, ifma-sde-linux, ifma-sde-windows, vcpkg-ci, conan]
+    needs: [preset-test, build-and-test, msvc-arm64, clang-libstdcxx, ifma-sde-linux, ifma-sde-windows, vcpkg-ci, conan]
     if: failure() && github.event_name == 'schedule'
     uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-create-issue-when-fault.yml@1.7.5

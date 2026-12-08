@@ -943,9 +943,12 @@ constexpr to_chars_lvalue_t to_chars_lvalue = &to_chars;
 // plus one for the sign; zero needs one character and reports a width of zero.
 [[nodiscard]] constexpr std::size_t render_capacity(const big_int& value) { return value.size() + 2; }
 
-// Renders through the lvalue overload. `value` is left unchanged.
+// Renders through the lvalue overload. `value` is left unchanged. Both render
+// helpers size the buffer with resize(): Clang cannot constant-evaluate the
+// (count, char) constructor against libstdc++ 13.
 [[nodiscard]] constexpr std::string render(const big_int& value, const int base) {
-    std::string buffer(render_capacity(value), '\0');
+    std::string buffer;
+    buffer.resize(render_capacity(value));
     const auto [p, ec] = to_chars(buffer.data(), buffer.data() + buffer.size(), value, base);
     if (ec != std::errc{}) {
         throw std::runtime_error("to_chars did not succeed.");
@@ -956,7 +959,8 @@ constexpr to_chars_lvalue_t to_chars_lvalue = &to_chars;
 
 // Renders through the rvalue overload, handing the by-value parameter over.
 [[nodiscard]] constexpr std::string render_moved(big_int value, const int base) {
-    std::string buffer(render_capacity(value), '\0');
+    std::string buffer;
+    buffer.resize(render_capacity(value));
     const auto [p, ec] = to_chars(buffer.data(), buffer.data() + buffer.size(), std::move(value), base);
     if (ec != std::errc{}) {
         throw std::runtime_error("to_chars did not succeed.");
