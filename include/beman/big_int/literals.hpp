@@ -160,7 +160,7 @@ BEMAN_BIG_INT_EXPORT template <char... digits>
     if constexpr (detail::parse_non_allocating<buffer>::ec == std::errc{}) {
         // The happy case is where the literal's integer value is small enough to fit into big_int without allocations.
         // In that case, we've already parsed the literal, and simply return the pre-computed big_int.
-        return detail::parse_non_allocating<buffer>::value;
+        return {detail::unchecked_memberwise_copy, detail::parse_non_allocating<buffer>::value};
     } else if constexpr (detail::parse_non_allocating<buffer>::ec == std::errc::result_out_of_range) {
         // The unhappy case is where allocations are required.
         // While we don't have non-transient allocations and cannot store a constexpr big_int,

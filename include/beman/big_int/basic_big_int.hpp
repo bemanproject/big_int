@@ -137,6 +137,11 @@ struct allocation_result {
 #endif
 }
 
+struct unchecked_memberwise_copy_t {
+    explicit unchecked_memberwise_copy_t() = default;
+};
+inline constexpr unchecked_memberwise_copy_t unchecked_memberwise_copy;
+
 // Returns the mathematically correct `abs(x)` for a given signed integer `x`,
 // where the result is an unsigned integer.
 // Unlike `std::abs`, this function has no undefined behavior in e.g. `uabs(INT_MIN)`.
@@ -406,6 +411,7 @@ class BEMAN_BIG_INT_TRIVIAL_ABI basic_big_int {
     constexpr basic_big_int(basic_big_int&& x) noexcept;
     constexpr basic_big_int(const basic_big_int& x, const std::type_identity_t<Allocator>& a);
     constexpr basic_big_int(basic_big_int&& x, const std::type_identity_t<Allocator>& a);
+    constexpr basic_big_int(detail::unchecked_memberwise_copy_t, const basic_big_int& x);
 
     // Defined inline: MSVC cannot match out-of-line definitions
     // of constructors with conditional explicit + requires.
@@ -1173,6 +1179,15 @@ constexpr basic_big_int<b, L, A>::basic_big_int(basic_big_int&& x, const std::ty
         x.m_size_and_sign = 1;
         x.m_storage       = {};
     }
+}
+
+template <std::size_t b, class L, class A>
+constexpr basic_big_int<b, L, A>::basic_big_int(detail::unchecked_memberwise_copy_t, const basic_big_int& x)
+    : m_capacity{x.m_capacity},
+      m_size_and_sign{x.m_size_and_sign},
+      m_storage{x.m_storage},
+      m_alloc{alloc_traits::select_on_container_copy_construction(x.get_allocator())} {
+    BEMAN_BIG_INT_DEBUG_ASSERT(is_representation_inplace());
 }
 
 template <std::size_t b, class L, class A>
