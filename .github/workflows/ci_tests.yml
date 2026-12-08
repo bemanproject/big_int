@@ -71,6 +71,13 @@ jobs:
                   "tests": [{ "stdlibs": ["libstdc++"], "tests": ["Release.Default"]}]
                 }
               ]
+            },
+            { "versions": ["13"],
+              "tests": [
+                { "cxxversions": ["c++23"],
+                  "tests": [{ "stdlibs": ["libstdc++"], "tests": ["Release.Default"]}]
+                }
+              ]
             }
           ],
           "clang": [

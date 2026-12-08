@@ -42,6 +42,7 @@ These are not necessarily the only supported platforms, but these are the ones t
 | Compiler | Version | pass:[C++] Standards | Standard Library
 
 | GCC | >= 14 | >= pass:[C++23] | pass:[libstdc++]
+| GCC | 13 | pass:[C++23] | pass:[libstdc++]
 | Clang | >= 19 | >= pass:[C++23] | pass:[libstdc++], pass:[libc++]
 | Clang | 18 | >= pass:[C++23] | pass:[libstdc++] 14, pass:[libc++]
 | Clang | 17 | >= pass:[C++23] | pass:[libstdc++] 13, pass:[libc++]
