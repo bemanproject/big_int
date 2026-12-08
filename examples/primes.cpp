@@ -3,6 +3,7 @@
 
 #include <beman/big_int.hpp>
 
+#include <algorithm>
 #include <iomanip>
 #include <iostream>
 #include <random>
@@ -127,7 +128,8 @@ auto miller_rabin(const BigIntType& np, const int trials) -> bool {
             // We are already restricted to np <= small_primes.back()
             // via the query above. So it is sufficient to test only
             // the lowest unsigned-casted value, n0.
-            const bool is_small_prime{std::ranges::contains(small_primes, n0)};
+            // std::ranges::contains is missing from libc++ 17.
+            const bool is_small_prime{std::ranges::find(small_primes, n0) != small_primes.end()};
 
             if (is_small_prime) {
                 return true;

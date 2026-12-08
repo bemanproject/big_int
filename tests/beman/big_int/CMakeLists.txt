@@ -77,6 +77,18 @@ foreach(test_source ${TEST_SOURCES})
     gtest_discover_tests(${test_target} DISCOVERY_TIMEOUT 60)
 endforeach()
 
+# This test calls the sized aligned operator delete, which libstdc++ declares only
+# under sized deallocation; Clang enables that by default only from version 19.
+if(
+    CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
+    AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19
+)
+    target_compile_options(
+        beman.big_int.tests.multiply_long_runtime
+        PRIVATE -fsized-deallocation
+    )
+endif()
+
 # What CMake resolved for config_generated.hpp, for config.test.cpp to check
 # against what the headers actually see.
 target_compile_definitions(
