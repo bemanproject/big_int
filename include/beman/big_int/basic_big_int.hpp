@@ -2645,32 +2645,44 @@ basic_big_int<b, L, A>::make_bitwise_of_limbs(const std::span<const uint_multipr
                                               const allocator_type&                                  alloc) {
     constexpr bool res_neg = detail::eval_bitwise<op>(neg_left, neg_right);
 
-    const std::size_t n = [&]() -> std::size_t {
-        if constexpr (op == detail::bitwise_op::and_) {
-            if constexpr (!neg_left && !neg_right)
-                return std::min(lhs.size(), rhs.size());
-            else if constexpr (!neg_left)
-                return lhs.size();
-            else if constexpr (!neg_right)
-                return rhs.size();
-            else
-                return std::max(lhs.size(), rhs.size());
-        } else {
-            return std::max(lhs.size(), rhs.size());
+    // This is for cases like `x & 1`,
+    // where it is known that the result must fit into a single limb,
+    // irrespective of `x`.
+    constexpr bool is_simple_and = op == detail::bitwise_op::and_ && !res_neg && (extent_a == 1 || extent_b == 1);
+
+    if constexpr (is_simple_and) {
+        uint_multiprecision_t l = lhs[0];
+        if constexpr (neg_left) {
+            l = -l;
         }
-    }();
 
-    basic_big_int result{alloc};
-    result.grow(n + static_cast<std::size_t>(res_neg));
+        uint_multiprecision_t r = rhs[0];
+        if constexpr (neg_right) {
+            r = -r;
+        }
 
-    const bool extra = detail::eval_bitwise_into_spans<op, neg_left, neg_right>(
-        lhs, rhs, std::span<uint_multiprecision_t>{result.limb_ptr(), n + static_cast<std::size_t>(res_neg)});
+        const uint_multiprecision_t res_limb = detail::eval_bitwise<op>(l, r);
+        return basic_big_int(res_limb, alloc);
+    } else {
+        const std::size_t n = detail::bitwise_result_limb_count<op, neg_left, neg_right>(lhs.size(), rhs.size());
 
-    result.unchecked_set_limb_count(static_cast<std::uint32_t>(extra ? n + 1 : n));
-    result.unchecked_trim_magnitude();
-    result.unchecked_set_sign(res_neg && !result.unchecked_is_magnitude_zero());
-    result.shrink_if_consteval();
-    return result;
+        basic_big_int result{alloc};
+        result.grow(n + static_cast<std::size_t>(res_neg));
+
+        const bool extra =
+            detail::eval_bitwise_into_spans<op, neg_left, neg_right>(
+                lhs, rhs, std::span<uint_multiprecision_t>{result.limb_ptr(), n + static_cast<std::size_t>(res_neg)})
+            // Ensure that `extra` is known at compile time when possible:
+            && res_neg;
+
+        result.unchecked_set_limb_count(static_cast<std::uint32_t>(extra ? n + 1 : n));
+        result.unchecked_trim_magnitude();
+        if constexpr (res_neg) {
+            result.unchecked_set_sign(!result.unchecked_is_magnitude_zero());
+        }
+        result.shrink_if_consteval();
+        return result;
+    }
 }
 
 template <std::size_t b, class L, class A>
