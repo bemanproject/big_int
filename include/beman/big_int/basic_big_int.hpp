@@ -2652,6 +2652,8 @@ basic_big_int<b, L, A>::make_bitwise_of_limbs(const std::span<const uint_multipr
 
     if constexpr (is_simple_and) {
         uint_multiprecision_t l = lhs[0];
+        BEMAN_BIG_INT_DIAGNOSTIC_PUSH()
+        BEMAN_BIG_INT_DIAGNOSTIC_IGNORED_MSVC(4146) // unary minus on unsigned is intentional
         if constexpr (neg_left) {
             l = -l;
         }
@@ -2660,6 +2662,7 @@ basic_big_int<b, L, A>::make_bitwise_of_limbs(const std::span<const uint_multipr
         if constexpr (neg_right) {
             r = -r;
         }
+        BEMAN_BIG_INT_DIAGNOSTIC_POP()
 
         const uint_multiprecision_t res_limb = detail::eval_bitwise<op>(l, r);
         return basic_big_int(res_limb, alloc);
