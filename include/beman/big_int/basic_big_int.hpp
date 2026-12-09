@@ -1005,20 +1005,23 @@ class BEMAN_BIG_INT_TRIVIAL_ABI basic_big_int {
     // `alloc` is the result's allocator, from `detail::result_allocator`.
     template <detail::bitwise_op op, bool neg_left, bool neg_right, std::size_t extent_a, std::size_t extent_b>
     [[nodiscard]] static constexpr basic_big_int
-    make_bitwise_of_limbs(std::span<const uint_multiprecision_t, extent_a> lhs,
-                          std::span<const uint_multiprecision_t, extent_b> rhs,
-                          const allocator_type&                            alloc);
+    make_bitwise_of_limbs_impl(std::span<const uint_multiprecision_t, extent_a> lhs,
+                               std::span<const uint_multiprecision_t, extent_b> rhs,
+                               const allocator_type&                            alloc);
 
     template <detail::bitwise_op op, std::size_t extent_a, std::size_t extent_b>
     [[nodiscard]] static constexpr basic_big_int
-    dispatch_bitwise(const std::span<const uint_multiprecision_t, extent_a> lhs,
-                     const bool                                             lhs_neg,
-                     const std::span<const uint_multiprecision_t, extent_b> rhs,
-                     const bool                                             rhs_neg,
-                     const allocator_type&                                  alloc);
+    make_bitwise_of_limbs(const std::span<const uint_multiprecision_t, extent_a> lhs,
+                          const bool                                             lhs_neg,
+                          const std::span<const uint_multiprecision_t, extent_b> rhs,
+                          const bool                                             rhs_neg,
+                          const allocator_type&                                  alloc);
 
     template <detail::bitwise_op op, class L, class R>
     [[nodiscard]] static constexpr detail::common_big_int_type<L, R> bitwise_impl(L&& x, R&& y);
+
+    template <detail::bitwise_op op, bool neg_self, bool neg_other, std::size_t extent>
+    constexpr void bitwise_in_place_impl(std::span<const uint_multiprecision_t, extent> other);
 
     // In-place two's-complement bitwise op: *this OP= (other_limbs, other_neg).
     template <detail::bitwise_op op, std::size_t extent>
@@ -2160,17 +2163,45 @@ constexpr detail::common_big_int_type<Lhs, Rhs> basic_big_int<b, L, A>::bitwise_
 
     if constexpr (form == detail::binary_op_form::move_move || form == detail::binary_op_form::move_copy ||
                   form == detail::binary_op_form::copy_move || form == detail::binary_op_form::copy_copy) {
-        return Result::template dispatch_bitwise<op>(
+        return Result::template make_bitwise_of_limbs<op>(
             x.representation(), x.is_negative(), y.representation(), y.is_negative(), alloc);
     } else if constexpr (form == detail::binary_op_form::move_int || form == detail::binary_op_form::copy_int) {
         const auto y_limbs = detail::to_limbs(detail::uabs(y));
-        return Result::template dispatch_bitwise<op>(
+        return Result::template make_bitwise_of_limbs<op>(
             x.representation(), x.is_negative(), detail::to_fixed_span(y_limbs), detail::integer_signbit(y), alloc);
     } else {
         const auto x_limbs = detail::to_limbs(detail::uabs(x));
-        return Result::template dispatch_bitwise<op>(
+        return Result::template make_bitwise_of_limbs<op>(
             detail::to_fixed_span(x_limbs), detail::integer_signbit(x), y.representation(), y.is_negative(), alloc);
     }
+}
+
+template <std::size_t b, class L, class A>
+template <detail::bitwise_op op, bool neg_self, bool neg_other, std::size_t extent>
+constexpr void
+basic_big_int<b, L, A>::bitwise_in_place_impl(const std::span<const uint_multiprecision_t, extent> other) {
+    constexpr bool    res_neg   = detail::eval_bitwise<op>(neg_self, neg_other);
+    const std::size_t old_count = limb_count();
+
+    const std::size_t n = detail::bitwise_result_limb_count<op, neg_self, neg_other>(old_count, other.size());
+
+    grow(n + static_cast<std::size_t>(res_neg));
+    // Zero any newly-grown limbs that the old value didn't cover.
+    {
+        limb_type* const p = limb_ptr();
+        for (std::size_t i = old_count; i < n + static_cast<std::size_t>(res_neg); ++i) {
+            p[i] = limb_type{0};
+        }
+    }
+
+    const bool extra = detail::eval_bitwise_into_spans<op, neg_self, neg_other>(
+        std::span<const uint_multiprecision_t>{limb_ptr(), old_count},
+        other,
+        std::span<uint_multiprecision_t>{limb_ptr(), n + static_cast<std::size_t>(res_neg)});
+
+    unchecked_set_limb_count(static_cast<std::uint32_t>(extra ? n + 1 : n));
+    unchecked_trim_magnitude();
+    unchecked_set_sign(res_neg && !unchecked_is_magnitude_zero());
 }
 
 template <std::size_t b, class L, class A>
@@ -2179,39 +2210,14 @@ constexpr void basic_big_int<b, L, A>::bitwise_in_place(const std::span<const ui
                                                         const bool other_neg) {
     const bool this_neg = is_negative();
 
-    const auto run = [&]<bool NL, bool NR>() {
-        constexpr bool    res_neg   = detail::eval_bitwise<op>(NL, NR);
-        const std::size_t old_count = limb_count();
-
-        const std::size_t n = detail::bitwise_result_limb_count<op, NL, NR>(old_count, other.size());
-
-        grow(n + static_cast<std::size_t>(res_neg));
-        // Zero any newly-grown limbs that the old value didn't cover.
-        {
-            limb_type* const p = limb_ptr();
-            for (std::size_t i = old_count; i < n + static_cast<std::size_t>(res_neg); ++i) {
-                p[i] = limb_type{0};
-            }
-        }
-
-        const bool extra = detail::eval_bitwise_into_spans<op, NL, NR>(
-            std::span<const uint_multiprecision_t>{limb_ptr(), old_count},
-            other,
-            std::span<uint_multiprecision_t>{limb_ptr(), n + static_cast<std::size_t>(res_neg)});
-
-        unchecked_set_limb_count(static_cast<std::uint32_t>(extra ? n + 1 : n));
-        unchecked_trim_magnitude();
-        unchecked_set_sign(res_neg && !unchecked_is_magnitude_zero());
-    };
-
     if (!this_neg && !other_neg)
-        run.template operator()<false, false>();
+        bitwise_in_place_impl<op, false, false>(other);
     else if (this_neg && !other_neg)
-        run.template operator()<true, false>();
+        bitwise_in_place_impl<op, true, false>(other);
     else if (!this_neg && other_neg)
-        run.template operator()<false, true>();
+        bitwise_in_place_impl<op, false, true>(other);
     else
-        run.template operator()<true, true>();
+        bitwise_in_place_impl<op, true, true>(other);
 }
 
 BEMAN_BIG_INT_EXPORT template <class L, class R>
@@ -2640,9 +2646,9 @@ constexpr void basic_big_int<b, L, A>::multiply_into(const std::span<const uint_
 template <std::size_t b, class L, class A>
 template <detail::bitwise_op op, bool neg_left, bool neg_right, std::size_t extent_a, std::size_t extent_b>
 constexpr basic_big_int<b, L, A>
-basic_big_int<b, L, A>::make_bitwise_of_limbs(const std::span<const uint_multiprecision_t, extent_a> lhs,
-                                              const std::span<const uint_multiprecision_t, extent_b> rhs,
-                                              const allocator_type&                                  alloc) {
+basic_big_int<b, L, A>::make_bitwise_of_limbs_impl(const std::span<const uint_multiprecision_t, extent_a> lhs,
+                                                   const std::span<const uint_multiprecision_t, extent_b> rhs,
+                                                   const allocator_type&                                  alloc) {
     constexpr bool res_neg = detail::eval_bitwise<op>(neg_left, neg_right);
 
     // This is for cases like `x & 1`,
@@ -2691,21 +2697,21 @@ basic_big_int<b, L, A>::make_bitwise_of_limbs(const std::span<const uint_multipr
 template <std::size_t b, class L, class A>
 template <detail::bitwise_op op, std::size_t extent_a, std::size_t extent_b>
 constexpr basic_big_int<b, L, A>
-basic_big_int<b, L, A>::dispatch_bitwise(const std::span<const uint_multiprecision_t, extent_a> lhs,
-                                         const bool                                             lhs_neg,
-                                         const std::span<const uint_multiprecision_t, extent_b> rhs,
-                                         const bool                                             rhs_neg,
-                                         const allocator_type&                                  alloc) {
+basic_big_int<b, L, A>::make_bitwise_of_limbs(const std::span<const uint_multiprecision_t, extent_a> lhs,
+                                              const bool                                             lhs_neg,
+                                              const std::span<const uint_multiprecision_t, extent_b> rhs,
+                                              const bool                                             rhs_neg,
+                                              const allocator_type&                                  alloc) {
     if (!lhs_neg && !rhs_neg) {
-        return make_bitwise_of_limbs<op, false, false>(lhs, rhs, alloc);
+        return make_bitwise_of_limbs_impl<op, false, false>(lhs, rhs, alloc);
     }
     if (lhs_neg && !rhs_neg) {
-        return make_bitwise_of_limbs<op, true, false>(lhs, rhs, alloc);
+        return make_bitwise_of_limbs_impl<op, true, false>(lhs, rhs, alloc);
     }
     if (!lhs_neg && rhs_neg) {
-        return make_bitwise_of_limbs<op, false, true>(lhs, rhs, alloc);
+        return make_bitwise_of_limbs_impl<op, false, true>(lhs, rhs, alloc);
     }
-    return make_bitwise_of_limbs<op, true, true>(lhs, rhs, alloc);
+    return make_bitwise_of_limbs_impl<op, true, true>(lhs, rhs, alloc);
 }
 
 // Since multiplication needs a fresh output buffer (the result has up to
