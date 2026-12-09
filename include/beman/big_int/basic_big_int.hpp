@@ -3651,9 +3651,7 @@ constexpr void basic_big_int<b, L, A>::copy_limbs_from(const basic_big_int& x) {
 template <std::size_t b, class L, class A>
 constexpr void basic_big_int<b, L, A>::push_back_limb(limb_type limb) {
     const auto count = limb_count();
-    if (count >= (is_representation_inplace() ? inplace_capacity : m_capacity)) {
-        grow(count + 1); // exponential growth
-    }
+    grow(count + 1);
     limb_ptr()[count] = limb;
     unchecked_set_limb_count(static_cast<std::uint32_t>(count + 1));
 }
