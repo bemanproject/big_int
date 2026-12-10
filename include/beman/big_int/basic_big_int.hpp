@@ -630,10 +630,10 @@ class BEMAN_BIG_INT_TRIVIAL_ABI basic_big_int {
     constexpr void                              free_limbs(pointer p, size_type n);
     constexpr void                              free_storage();
     constexpr void                              grow(size_type limbs_needed);
-    // Ensures room for `n` limbs and discards the contents (no copy, no zero-fill). Does not change the limb
-    // count or sign. The caller writes the limbs, sets the count, and zeroes any in-place tail
-    // (see `clear_inline_tail`). No operand of the caller may alias `*this`.
-    [[nodiscard]] constexpr limb_type* storage_for_overwrite(size_type n);
+    // Ensures room for `limbs_needed` limbs and discards the contents (no copy, no zero-fill).
+    // Does not change the limb count or sign.
+    // The caller writes the limbs, sets the count, and zeroes any in-place tail (see `clear_inline_tail`).
+    [[nodiscard]] constexpr limb_type* storage_for_overwrite(size_type limbs_needed);
     // For in-place storage, zeroes the limbs in [limb_count(), old_count). Keeps the invariant
     // that in-place limbs past the limb count are zero, which `inplace_to_bit_uint` relies on.
     constexpr void clear_inline_tail(size_type old_count) noexcept;
@@ -3557,31 +3557,39 @@ constexpr void basic_big_int<b, L, A>::grow(const size_type limbs_needed) {
     m_capacity     = static_cast<std::uint32_t>(allocation.count);
 }
 
-// Same growth policy as `grow`. The new block is allocated before the old one is released.
-// Runtime blocks are left uninitialized (poisoned in debug builds); constant evaluation
-// must construct every limb before use.
 template <std::size_t b, class L, class A>
-constexpr auto basic_big_int<b, L, A>::storage_for_overwrite(const size_type n) -> limb_type* {
+constexpr auto basic_big_int<b, L, A>::storage_for_overwrite(const size_type limbs_needed) -> limb_type* {
     const size_type current_cap = is_representation_inplace() ? inplace_capacity : m_capacity;
-    if (n > current_cap) {
-        if (n > max_limbs) {
-            detail::throw_length_error();
-        }
-        const size_type    new_cap    = std::min(std::max(n, 2 * current_cap), max_limbs);
-        const alloc_result allocation = alloc_limbs(new_cap);
-        if BEMAN_BIG_INT_IS_NOT_CONSTEVAL {
-#ifdef BEMAN_BIG_INT_DEBUG
-            std::uninitialized_fill_n(allocation.ptr, allocation.count, limb_type{~limb_type{0} / 0xFF * 0xA5});
-#endif
-        } else {
-            for (size_type i = 0; i < allocation.count; ++i) {
-                std::construct_at(allocation.ptr + i);
-            }
-        }
-        free_storage();
-        m_storage.data = allocation.ptr;
-        m_capacity     = static_cast<std::uint32_t>(allocation.count);
+    if (limbs_needed <= current_cap) {
+        return limb_ptr();
     }
+
+    if (limbs_needed > max_limbs) {
+        detail::throw_length_error();
+    }
+
+    // Unlike `grow`, we can free before allocating because we discard the old data
+    // and any new data is intended for overwriting.
+    free_storage();
+
+    // Same growth policy as `grow`.
+    const size_type    new_cap    = std::min(std::max(limbs_needed, 2 * current_cap), max_limbs);
+    const alloc_result allocation = alloc_limbs(new_cap);
+
+    if BEMAN_BIG_INT_IS_NOT_CONSTEVAL {
+#ifdef BEMAN_BIG_INT_DEBUG
+        constexpr limb_type debug_poison_value = limb_type{~limb_type{0} / 0xFF * 0xA5};
+        std::uninitialized_fill_n(allocation.ptr, allocation.count, debug_poison_value);
+#endif
+    } else {
+        for (size_type i = 0; i < allocation.count; ++i) {
+            std::construct_at(allocation.ptr + i);
+        }
+    }
+
+    m_storage.data = allocation.ptr;
+    m_capacity     = static_cast<std::uint32_t>(allocation.count);
+
     return limb_ptr();
 }
 
