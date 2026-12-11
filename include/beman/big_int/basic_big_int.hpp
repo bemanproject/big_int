@@ -1305,28 +1305,70 @@ template <std::input_iterator I, std::sentinel_for<I> S>
 constexpr basic_big_int<b, L, A>::basic_big_int(I begin, S end, const allocator_type& a)
     : m_capacity{0}, m_size_and_sign{1}, m_storage{}, m_alloc{a} {
 
-    if constexpr (std::ranges::sized_range<std::ranges::subrange<I, S>>) {
-        reserve_representation(std::ranges::size(std::ranges::subrange(begin, end)));
-        std::size_t i   = 0;
-        auto* const dst = limb_ptr();
-        for (; begin != end; ++begin) {
-            using U = detail::make_unsigned_t<std::iter_value_t<I>>;
-            std::construct_at(dst + i++, static_cast<limb_type>(static_cast<U>(*begin)));
+    static_assert(detail::width_v<std::iter_value_t<I>> == detail::width_v<limb_type>,
+                  "Sorry, arbitrary input limb widths are not supported yet.");
+    static_assert(detail::unsigned_integer<std::iter_value_t<I>>, "Sorry, signed input limbs are not supported yet.");
+
+    if constexpr (std::random_access_iterator<S>) {
+        // Trim any trailing zeroes immediately.
+        // This ensures that we don't need to over-allocate first and trim later.
+        while (true) {
+            if (begin == end) {
+                return;
+            }
+            auto prev = end;
+            --prev;
+            if (*prev != 0) {
+                break;
+            }
+            end = prev;
         }
-        if (i == 0) {
-            unchecked_set_limb_count(1);
-        } else {
-            unchecked_set_limb_count(static_cast<std::uint32_t>(i));
-            unchecked_trim_magnitude();
+        const auto range_size = end - begin;
+        // Should have been ensured by the loop above:
+        BEMAN_BIG_INT_DEBUG_ASSERT(range_size > 0);
+        reserve_representation(static_cast<size_type>(range_size));
+
+        auto* dst = limb_ptr();
+        for (; begin != end; ++begin, ++dst) {
+            std::construct_at(dst, static_cast<limb_type>(*begin));
         }
+
+        unchecked_set_limb_count(static_cast<std::uint32_t>(range_size));
+        BEMAN_BIG_INT_DEBUG_ASSERT(dst[-1] != 0);
+    } else if constexpr (std::ranges::sized_range<std::ranges::subrange<I, S>>) {
+        const auto range_size = std::ranges::size(std::ranges::subrange(begin, end));
+        // We need to check for zero sizes at some point anyway
+        // because unchecked_set_limb_count could otherwise produce size zero,
+        // and we keep the size nonzero as an invariant.
+        // Therefore, we may as well check up here:
+        if (range_size == 0) [[unlikely]] {
+            return;
+        }
+        reserve_representation(static_cast<size_type>(range_size));
+
+        auto* dst = limb_ptr();
+        for (; begin != end; ++begin, ++dst) {
+            std::construct_at(dst, static_cast<limb_type>(*begin));
+        }
+
+        unchecked_set_limb_count(static_cast<std::uint32_t>(range_size));
+        unchecked_trim_magnitude();
+        shrink_if_consteval();
     } else {
+        if (begin == end) {
+            return;
+        }
+        m_storage.limbs[0] = static_cast<limb_type>(*begin);
+        ++begin;
+
+        // We always have at least one limb (even at the start of the constructor body),
+        // so we can only start pushing backing limbs starting with the second limb.
         for (; begin != end; ++begin) {
-            using U = detail::make_unsigned_t<std::iter_value_t<I>>;
-            push_back_limb(static_cast<limb_type>(static_cast<U>(*begin)));
+            push_back_limb(static_cast<limb_type>(*begin));
         }
         unchecked_trim_magnitude();
+        shrink_if_consteval();
     }
-    shrink_if_consteval();
 }
 
 template <std::size_t b, class L, class A>
