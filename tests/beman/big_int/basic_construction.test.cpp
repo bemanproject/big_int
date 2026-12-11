@@ -231,6 +231,7 @@ TEST(BasicConstruction, FromRandomAccessIteratorPair) {
     EXPECT_EQ(x.representation().size(), 2U);
     EXPECT_EQ(x.representation()[0], 0x1234U);
     EXPECT_EQ(x.representation()[1], 0x5678U);
+    EXPECT_EQ(x.representation_capacity(), 2U); // Did not over-allocate
 }
 
 TEST(BasicConstruction, FromSizedForwardIteratorPair) {
@@ -243,6 +244,8 @@ TEST(BasicConstruction, FromSizedForwardIteratorPair) {
     EXPECT_EQ(x.representation().size(), 2U);
     EXPECT_EQ(x.representation()[0], 0x1234U);
     EXPECT_EQ(x.representation()[1], 0x5678U);
+    EXPECT_GE(x.representation_capacity(), 2U);
+    EXPECT_LE(x.representation_capacity(), 4U);
 }
 
 TEST(BasicConstruction, FromUnsizedInputIteratorPair) {
@@ -256,4 +259,6 @@ TEST(BasicConstruction, FromUnsizedInputIteratorPair) {
     EXPECT_EQ(x.representation().size(), 2U);
     EXPECT_EQ(x.representation()[0], 0x1234U);
     EXPECT_EQ(x.representation()[1], 0x5678U);
+    EXPECT_GE(x.representation_capacity(), 2U);
+    EXPECT_LE(x.representation_capacity(), 4U);
 }
