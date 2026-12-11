@@ -1,10 +1,70 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // SPDX-License-Identifier: BSL-1.0
 
+#include <array>
+#include <cstddef>
+#include <iterator>
+#include <ranges>
+
 #include <beman/big_int.hpp>
 #include <gtest/gtest.h>
 
 #include "testing.hpp"
+
+namespace {
+
+using construction_limb_type = BEMAN_BIG_INT_NAMESPACE::uint_multiprecision_t;
+
+struct sized_forward_iterator {
+    using value_type        = construction_limb_type;
+    using difference_type   = std::ptrdiff_t;
+    using iterator_concept  = std::forward_iterator_tag;
+    using iterator_category = std::forward_iterator_tag;
+
+    const construction_limb_type* current{};
+
+    constexpr auto operator*() const -> const construction_limb_type& { return *current; }
+    constexpr auto operator++() -> sized_forward_iterator& {
+        ++current;
+        return *this;
+    }
+    constexpr auto operator++(int) -> sized_forward_iterator {
+        auto previous = *this;
+        ++*this;
+        return previous;
+    }
+
+    [[maybe_unused]] friend constexpr auto operator==(sized_forward_iterator, sized_forward_iterator)
+        -> bool = default;
+};
+
+struct sized_forward_sentinel {
+    const construction_limb_type* end{};
+
+    [[maybe_unused]] friend constexpr auto operator==(sized_forward_iterator iterator, sized_forward_sentinel sentinel)
+        -> bool {
+        return iterator.current == sentinel.end;
+    }
+    [[maybe_unused]] friend constexpr auto operator==(sized_forward_sentinel sentinel, sized_forward_iterator iterator)
+        -> bool {
+        return iterator == sentinel;
+    }
+    [[maybe_unused]] friend constexpr auto operator-(sized_forward_sentinel sentinel, sized_forward_iterator iterator)
+        -> std::ptrdiff_t {
+        return sentinel.end - iterator.current;
+    }
+    [[maybe_unused]] friend constexpr auto operator-(sized_forward_iterator iterator, sized_forward_sentinel sentinel)
+        -> std::ptrdiff_t {
+        return iterator.current - sentinel.end;
+    }
+};
+
+static_assert(std::forward_iterator<sized_forward_iterator>);
+static_assert(!std::random_access_iterator<sized_forward_iterator>);
+static_assert(std::sized_sentinel_for<sized_forward_sentinel, sized_forward_iterator>);
+static_assert(std::ranges::sized_range<std::ranges::subrange<sized_forward_iterator, sized_forward_sentinel>>);
+
+} // namespace
 
 // ----- compile-time tests -----
 
@@ -58,6 +118,37 @@ consteval bool test_from_range_construction() {
 #endif
 }
 static_assert(test_from_range_construction());
+
+consteval bool test_from_sized_forward_iterator_pair_construction() {
+    using big_int = BEMAN_BIG_INT_NAMESPACE::big_int;
+
+    const std::array<construction_limb_type, 4> limbs{0x1234U, 0x5678U, 0U, 0U};
+    const big_int empty{sized_forward_iterator{limbs.data()}, sized_forward_sentinel{limbs.data()}};
+    const big_int x{sized_forward_iterator{limbs.data()}, sized_forward_sentinel{limbs.data() + limbs.size()}};
+
+    return empty.representation().size() == 1 && //
+           empty.representation()[0] == 0U &&    //
+           x.representation().size() == 2 &&     //
+           x.representation()[0] == 0x1234U &&   //
+           x.representation()[1] == 0x5678U;
+}
+static_assert(test_from_sized_forward_iterator_pair_construction());
+
+consteval bool test_from_random_access_iterator_pair_construction() {
+    using big_int = BEMAN_BIG_INT_NAMESPACE::big_int;
+
+    const std::array<construction_limb_type, 0> empty_limbs{};
+    const big_int                               empty{empty_limbs.begin(), empty_limbs.end()};
+    const std::array<construction_limb_type, 4> limbs{0x1234U, 0x5678U, 0U, 0U};
+    const big_int                               x{limbs.begin(), limbs.end()};
+
+    return empty.representation().size() == 1 && //
+           empty.representation()[0] == 0U &&    //
+           x.representation().size() == 2 &&     //
+           x.representation()[0] == 0x1234U &&   //
+           x.representation()[1] == 0x5678U;
+}
+static_assert(test_from_random_access_iterator_pair_construction());
 
 // ----- runtime tests -----
 
@@ -128,4 +219,34 @@ TEST(BasicConstruction, FromRangeConstructionTrimsLeadingZeros) {
     BEMAN_BIG_INT_NAMESPACE::big_int                              x(std::from_range, limbs);
     EXPECT_EQ(x.representation().size(), 1U);
 #endif
+}
+
+TEST(BasicConstruction, FromSizedForwardIteratorPair) {
+    const std::array<construction_limb_type, 4> limbs{0x1234U, 0x5678U, 0U, 0U};
+    const BEMAN_BIG_INT_NAMESPACE::big_int      empty{sized_forward_iterator{limbs.data()},
+                                                 sized_forward_sentinel{limbs.data()}};
+    EXPECT_EQ(empty.representation().size(), 1U);
+    EXPECT_EQ(empty.representation()[0], 0U);
+
+    const BEMAN_BIG_INT_NAMESPACE::big_int x{sized_forward_iterator{limbs.data()},
+                                             sized_forward_sentinel{limbs.data() + limbs.size()}};
+    EXPECT_EQ(x.representation().size(), 2U);
+    EXPECT_EQ(x.representation()[0], 0x1234U);
+    EXPECT_EQ(x.representation()[1], 0x5678U);
+}
+
+TEST(BasicConstruction, FromRandomAccessIteratorPair) {
+    using limb_type = BEMAN_BIG_INT_NAMESPACE::uint_multiprecision_t;
+    static_assert(std::random_access_iterator<limb_type*>);
+
+    const std::array<limb_type, 0>         empty_limbs{};
+    const BEMAN_BIG_INT_NAMESPACE::big_int empty{empty_limbs.begin(), empty_limbs.end()};
+    EXPECT_EQ(empty.representation().size(), 1U);
+    EXPECT_EQ(empty.representation()[0], 0U);
+
+    const std::array<limb_type, 4>         limbs{0x1234U, 0x5678U, 0U, 0U};
+    const BEMAN_BIG_INT_NAMESPACE::big_int x{limbs.begin(), limbs.end()};
+    EXPECT_EQ(x.representation().size(), 2U);
+    EXPECT_EQ(x.representation()[0], 0x1234U);
+    EXPECT_EQ(x.representation()[1], 0x5678U);
 }
