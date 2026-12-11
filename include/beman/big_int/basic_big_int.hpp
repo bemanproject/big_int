@@ -1355,6 +1355,14 @@ constexpr basic_big_int<b, L, A>::basic_big_int(I begin, S end, const allocator_
         unchecked_trim_magnitude();
         shrink_if_consteval();
     } else {
+        if (begin == end) {
+            return;
+        }
+        m_storage.limbs[0] = static_cast<limb_type>(*begin);
+        ++begin;
+
+        // We always have at least one limb (even at the start of the constructor body),
+        // so we can only start pushing backing limbs starting with the second limb.
         for (; begin != end; ++begin) {
             push_back_limb(static_cast<limb_type>(*begin));
         }
