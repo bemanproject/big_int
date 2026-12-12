@@ -27,7 +27,7 @@ class limb_transformer {
     uint_multiprecision_t   m_buffer{};
     std::size_t             m_buffered_bits{};
 
-    [[nodiscard]] static constexpr auto low_bits_mask(const std::size_t bit_count) -> uint_multiprecision_t {
+    [[nodiscard]] static constexpr uint_multiprecision_t low_bits_mask(const std::size_t bit_count) {
         if (bit_count == limb_bits) {
             return ~uint_multiprecision_t{};
         }
@@ -108,17 +108,16 @@ class limb_transformer<Limb, F> {
 
 // Counts output limbs from source count and widths alone.
 template <unsigned_integer Limb>
-[[nodiscard]] constexpr auto limb_transformer_output_size(const std::size_t source_count) -> std::size_t {
+[[nodiscard]] constexpr std::size_t limb_transformer_output_size(const std::size_t source_count) {
     constexpr std::size_t source_bits       = width_v<Limb>;
     constexpr std::size_t limb_bits         = width_v<uint_multiprecision_t>;
     constexpr std::size_t width_gcd         = std::gcd(source_bits, limb_bits);
     constexpr std::size_t source_group_size = limb_bits / width_gcd;
     constexpr std::size_t output_group_size = source_bits / width_gcd;
 
-    const std::size_t full_groups = source_count / source_group_size;
-    const std::size_t remainder   = source_count % source_group_size;
-    const std::size_t partial_output_size =
-        (remainder * output_group_size + source_group_size - 1) / source_group_size;
+    const auto full_groups         = source_count / source_group_size;
+    const auto remainder           = source_count % source_group_size;
+    const auto partial_output_size = div_to_pos_inf(remainder * output_group_size, source_group_size);
     return full_groups * output_group_size + partial_output_size;
 }
 
@@ -126,15 +125,14 @@ template <unsigned_integer Limb>
 // avoiding overestimation when its high bits are unused due to zero-trimming
 // (e.g. packing 24-bit limbs into 64-bit limbs).
 template <unsigned_integer Limb>
-[[nodiscard]] constexpr auto limb_transformer_output_size(const std::size_t source_count, Limb most_significant_limb)
-    -> std::size_t {
+[[nodiscard]] constexpr std::size_t limb_transformer_output_size(const std::size_t source_count,
+                                                                 const Limb        most_significant_limb) {
     constexpr std::size_t source_bits = width_v<Limb>;
     constexpr std::size_t limb_bits   = width_v<uint_multiprecision_t>;
 
-    const std::size_t most_significant_bits =
-        source_bits - static_cast<std::size_t>(countl_zero(most_significant_limb));
-    const std::size_t total_bits = (source_count - 1) * source_bits + most_significant_bits;
-    return (total_bits + limb_bits - 1) / limb_bits;
+    const auto most_significant_bits = source_bits - static_cast<std::size_t>(countl_zero(most_significant_limb));
+    const auto total_bits            = (source_count - 1) * source_bits + most_significant_bits;
+    return div_to_pos_inf(total_bits, limb_bits);
 }
 
 } // namespace detail
