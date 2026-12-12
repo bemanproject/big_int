@@ -50,10 +50,12 @@ module;
     #include <cstdlib>
     #include <functional>
     #include <initializer_list>
+    #include <iterator>
     #include <limits>
     #include <locale>
     #include <memory>
     #include <memory_resource>
+    #include <numeric>
     #include <ranges>
     #include <span>
     #include <stdexcept>
