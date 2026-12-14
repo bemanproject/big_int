@@ -15,12 +15,15 @@ concurrency:
   group: ${{format('{0}:{1}', github.repository, github.ref)}}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   beman-submodule-check:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-submodule-check.yml@1.7.5
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-submodule-check.yml@1.7.6
 
   preset-test:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-preset-test.yml@1.7.5
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-preset-test.yml@1.7.6
     with:
       matrix_config: >
         [
@@ -42,7 +45,7 @@ jobs:
         ]
 
   build-and-test:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-build-and-test.yml@1.7.5
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-build-and-test.yml@1.7.6
     with:
       matrix_config: >
         {
@@ -262,7 +265,7 @@ jobs:
   # for each feature combination, then builds the repository with the vcpkg
   # toolchain and the root vcpkg.json.
   vcpkg-ci:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-vcpkg-ci.yml@1.7.5
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-vcpkg-ci.yml@1.7.6
     with:
       port_name: beman-big-int
       feature_combinations: |
@@ -297,4 +300,7 @@ jobs:
   create-issue-when-fault:
     needs: [preset-test, build-and-test, msvc-arm64, clang-libstdcxx, ifma-sde-linux, ifma-sde-windows, vcpkg-ci, conan]
     if: failure() && github.event_name == 'schedule'
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-create-issue-when-fault.yml@1.7.5
+    permissions:
+      contents: read
+      issues: write
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-create-issue-when-fault.yml@1.7.6
