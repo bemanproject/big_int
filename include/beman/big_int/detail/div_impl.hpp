@@ -650,7 +650,7 @@ void divide_quotient_appr(std::span<uint_multiprecision_t>       quotient,
            burnikel_ziegler_storage_size(plan.block_limbs, plan.blocks, plan.threshold) + 8;
 }
 
-// Compiled in src/divide.cpp; `scratch` must provide
+// Compiled in src/beman/big_int/divide.cpp; `scratch` must provide
 // divide_quotient_storage_size(...) limbs and carry the heap hooks.
 void divide_quotient(std::span<uint_multiprecision_t>       quotient,
                      std::span<const uint_multiprecision_t> dividend,

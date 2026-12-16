@@ -670,9 +670,9 @@ https://github.com/bemanproject/big_int/blob/main/tests/beman/big_int/perf/mul_b
 has been used for this runtime result. The implementations of the assembly subroutines
 `beman_big_int_multiply_long_runtime()` for `x86_64` using GCC(clang)/GAS and using MSVC/MASM
 can be found in
-https://github.com/bemanproject/big_int/blob/main/src/multiply_long_runtime_x86_64_generic.s[multiply_long_runtime_x86_64_generic.s]
+https://github.com/bemanproject/big_int/blob/main/src/beman/big_int/multiply_long_runtime_x86_64_generic.s[multiply_long_runtime_x86_64_generic.s]
 and
-https://github.com/bemanproject/big_int/blob/main/src/multiply_long_runtime_x86_64_generic.asm[multiply_long_runtime_x86_64_generic.asm],
+https://github.com/bemanproject/big_int/blob/main/src/beman/big_int/multiply_long_runtime_x86_64_generic.asm[multiply_long_runtime_x86_64_generic.asm],
 respectively.
 
 At the moment, the assembly optimized routines can not be used within
@@ -718,9 +718,9 @@ Times are per square, measured on the same Intel(R) Core(TM) i9-11900K.
 |===
 
 The implementations can be found in
-https://github.com/bemanproject/big_int/blob/main/src/square_long_runtime_x86_64_generic.s[square_long_runtime_x86_64_generic.s]
+https://github.com/bemanproject/big_int/blob/main/src/beman/big_int/square_long_runtime_x86_64_generic.s[square_long_runtime_x86_64_generic.s]
 and
-https://github.com/bemanproject/big_int/blob/main/src/square_long_runtime_x86_64_generic.asm[square_long_runtime_x86_64_generic.asm].
+https://github.com/bemanproject/big_int/blob/main/src/beman/big_int/square_long_runtime_x86_64_generic.asm[square_long_runtime_x86_64_generic.asm].
 
 [#benchmarks_arch_opts_aarch64]
 === AArch64
@@ -775,11 +775,11 @@ multiplication routine.
 |===
 
 The implementations can be found in
-https://github.com/bemanproject/big_int/blob/main/src/multiply_long_runtime_aarch64_generic.S[multiply_long_runtime_aarch64_generic.S],
-https://github.com/bemanproject/big_int/blob/main/src/multiply_long_runtime_aarch64_generic.asm[multiply_long_runtime_aarch64_generic.asm],
-https://github.com/bemanproject/big_int/blob/main/src/square_long_runtime_aarch64_generic.S[square_long_runtime_aarch64_generic.S],
+https://github.com/bemanproject/big_int/blob/main/src/beman/big_int/multiply_long_runtime_aarch64_generic.S[multiply_long_runtime_aarch64_generic.S],
+https://github.com/bemanproject/big_int/blob/main/src/beman/big_int/multiply_long_runtime_aarch64_generic.asm[multiply_long_runtime_aarch64_generic.asm],
+https://github.com/bemanproject/big_int/blob/main/src/beman/big_int/square_long_runtime_aarch64_generic.S[square_long_runtime_aarch64_generic.S],
 and
-https://github.com/bemanproject/big_int/blob/main/src/square_long_runtime_aarch64_generic.asm[square_long_runtime_aarch64_generic.asm].
+https://github.com/bemanproject/big_int/blob/main/src/beman/big_int/square_long_runtime_aarch64_generic.asm[square_long_runtime_aarch64_generic.asm].
 
 With these basecases, `AArch64` uses schoolbook multiplication up to 112 limbs
 (the shorter operand's length) instead of 48, and the squaring basecase up to

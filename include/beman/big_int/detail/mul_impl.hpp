@@ -587,11 +587,11 @@ void square_toom_cook_8_5(const std::span<uint_multiprecision_t>       result,
 // CRT, and carry-propagated into the product. Two implementations, selected at
 // build time by BEMAN_BIG_INT_SIMD_MUL:
 //   * default (macro undefined): an INTEGER Montgomery transform over two ~62-bit
-//     primes (src/ntt.cpp, src/fft_mul.cpp). Pure integer arithmetic -- exact on
+//     primes (src/beman/big_int/ntt.cpp, src/beman/big_int/fft_mul.cpp). Pure integer arithmetic -- exact on
 //     every conforming compiler, with no floating-point-environment assumptions.
 //   * BEMAN_BIG_INT_SIMD_MUL defined: a double-precision FP transform over three
 //     ~50-bit primes with hand-written NEON/AVX2 kernels and runtime dispatch
-//     (src/ntt_fp_*.cpp, src/fft_mul_fp.cpp). Faster, but its exactness REQUIRES
+//     (src/beman/big_int/ntt_fp_*.cpp, src/beman/big_int/fft_mul_fp.cpp). Faster, but its exactness REQUIRES
 //     round-to-nearest and no FMA-contraction / fast-math. The build applies
 //     -ffp-contract=off (/fp:strict) to those TUs; opting in means accepting
 //     responsibility for that floating-point environment in your own build system.
@@ -1283,7 +1283,7 @@ static_assert(mul_slice_zones_valid(), "invalid slicing zone table (see mul_slic
 }
 
 // Toom-3's acceptance test: a min_size x max_size product is refused (and falls back to Karatsuba) when
-// min_size <= 2 * ceil(max_size / 3). Shared by the kernel (src/toom_cook_3.cpp) and mul_should_slice.
+// min_size <= 2 * ceil(max_size / 3). Shared by the kernel (src/beman/big_int/toom_cook_3.cpp) and mul_should_slice.
 [[nodiscard]] constexpr bool toom_cook_3_refuses_shape(const std::size_t min_size,
                                                        const std::size_t max_size) noexcept {
     return min_size <= 2 * ((max_size + 2) / 3);
@@ -1324,7 +1324,7 @@ constexpr std::size_t multiply_by_limb_full(const std::span<uint_multiprecision_
 }
 
 // ---------------------------------------------------------------------------
-// Runtime multiplication tier ladders (src/mul_dispatch.cpp): operands must
+// Runtime multiplication tier ladders (src/beman/big_int/mul_dispatch.cpp): operands must
 // be trimmed with at least two limbs; `result` sized for the full product,
 // non-aliasing, and need NOT be pre-zeroed: limbs [0, a.size() + b.size()) are
 // all written (tiers that accumulate zero-fill them first), limbs beyond are
@@ -1372,7 +1372,7 @@ inline constexpr bool mul_header_basecase_enabled = true;
 
 // Operand length below which multiply_dispatch calls multiply_basecase_runtime
 // instead of building the scratch hooks and entering the ladder. One constant
-// for every configuration; src/mul_dispatch.cpp static_asserts that it is at
+// for every configuration; src/beman/big_int/mul_dispatch.cpp static_asserts that it is at
 // most every Karatsuba cutoff of the compiled configuration.
 inline constexpr std::size_t mul_header_basecase_limbs = 32;
 
@@ -1488,7 +1488,7 @@ constexpr std::size_t multiply_dispatch(const std::span<uint_multiprecision_t>  
         }
     }
 
-    // The tier ladder lives in src/mul_dispatch.cpp; constant evaluation
+    // The tier ladder lives in src/beman/big_int/mul_dispatch.cpp; constant evaluation
     // keeps long multiplication (the recursive tiers could blow up consteval
     // step limits, and the kernels are runtime-compiled).
     if BEMAN_BIG_INT_IS_NOT_CONSTEVAL {
@@ -1631,7 +1631,7 @@ constexpr void fold_mod_bnp1(const std::span<uint_multiprecision_t>       dst,
 // Odd wrap sizes fall back to the plain product (size via
 // multiply_mod_bnm1_next_size to keep the recursion even).
 // `cutoff_override` is a test-only escape hatch forcing deep recursion.
-// Compiled once in src/mulmod_bnm1.cpp.
+// Compiled once in src/beman/big_int/mulmod_bnm1.cpp.
 // ---------------------------------------------------------------------------
 void multiply_mod_bnm1(std::span<uint_multiprecision_t>       r,
                        std::span<const uint_multiprecision_t> a,

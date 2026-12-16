@@ -13,7 +13,7 @@
 // The x86-64 AVX2 + FMA (width-4) vector type. __m256d + _mm256_fmsub_pd /
 // _mm256_fnmadd_pd (single-rounded FMA) and _mm256_round_pd (round to nearest,
 // ties to even) produce results bit-identical to vec1d. This header is compiled
-// ONLY into src/ntt_fp_avx2.cpp (built with -mavx2 -mfma); the dispatcher selects
+// ONLY into src/beman/big_int/ntt_fp_avx2.cpp (built with -mavx2 -mfma); the dispatcher selects
 // it at runtime only after confirming AVX2+FMA support, so its instructions never
 // execute on a CPU that lacks them.
 
