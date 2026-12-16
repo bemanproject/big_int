@@ -5,11 +5,11 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 SPDX-License-Identifier: BSL-1.0
 -->
 
+<!-- markdownlint-disable-next-line line-length -->
+[![Library Status](https://raw.githubusercontent.com/bemanproject/beman/refs/heads/main/images/badges/beman_badge-beman_library_under_development.svg)](https://github.com/bemanproject/beman/blob/main/docs/beman_library_maturity_model.md#the-beman-library-maturity-model)
+![Standard Target](https://github.com/bemanproject/beman/blob/main/images/badges/cpp29.svg)
+
 <p align="center">
-    <a href="https://github.com/bemanproject/beman/blob/main/images/badges">
-        <img src="https://github.com/bemanproject/beman/blob/main/images/badges/beman_badge-beman_library_under_development.svg" alt="Library Status"></a>
-    <a href="https://github.com/bemanproject/beman/blob/main/images/badges">
-        <img src="https://github.com/bemanproject/beman/blob/main/images/badges/cpp29.svg" alt="Standard Target"></a>
     <a href="https://github.com/bemanproject/big_int/actions">
         <img src="https://github.com/bemanproject/big_int/actions/workflows/ci_tests.yml/badge.svg" alt="Continuous Integration Tests"></a>
     <a href="https://github.com/bemanproject/big_int/actions">
