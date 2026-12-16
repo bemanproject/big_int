@@ -340,7 +340,7 @@ slices/shapes better than the `unsliced` kernel row, or noise).
 Recorded on x64 with the g++-14 binary used for the sweep: `perf record -e cycles:u -F 2000 --call-graph lbr`, then
 `perf script --inline`, stack-collapse, and a classifier that assigns each stack to the frame nearest the leaf. Buckets are
 heuristic (name based). `span_ops incl.` counts any stack with a `span_ops` frame, including the `wide_ops` carry/mul
-primitives beneath it. Flame graphs: [`flamegraphs/`](flamegraphs/) (`<op>_<shape>_{auto,gmpz}.svg`; add 1000 also
+primitives beneath it. Flame graphs: [`flamegraphs/`](../../tests/beman/big_int/perf/flamegraphs/) (`<op>_<shape>_{auto,gmpz}.svg`; add 1000 also
 `_inplace`).
 
 ### 4.1 Where the time goes
@@ -359,15 +359,15 @@ primitives beneath it. Flame graphs: [`flamegraphs/`](flamegraphs/) (`<op>_<shap
 | mul 64x64 | 522 ns | 861 ns | asm_kernel 93%, alloc_mem 4%, toom_karatsuba 2% | basecase 82%, linear 13%, toom 5% | 1% |
 | tochars 10000x10 | 6.01 ms | 4.31 ms | asm_kernel 36%, span_ops 28%, wide_ops 25%, base_conv 8% | basecase 54%, linear 22%, division 8%, toom 8% | 53% |
 
-Flame graphs: [add 16x16](flamegraphs/add_16x16_auto.svg) / [gmpz](flamegraphs/add_16x16_gmpz.svg),
-[add 1000](flamegraphs/add_1000x1000_auto.svg) / [inplace](flamegraphs/add_1000x1000_inplace.svg) / [gmpz](flamegraphs/add_1000x1000_gmpz.svg),
-[mul 64](flamegraphs/mul_64x64_auto.svg), [mul 1024](flamegraphs/mul_1024x1024_auto.svg),
-[mul 16384](flamegraphs/mul_16384x16384_auto.svg) / [gmpz](flamegraphs/mul_16384x16384_gmpz.svg),
-[mul 262144](flamegraphs/mul_262144x262144_auto.svg) / [gmpz](flamegraphs/mul_262144x262144_gmpz.svg),
-[divrem 256x128](flamegraphs/divrem_256x128_auto.svg), [4096x2048](flamegraphs/divrem_4096x2048_auto.svg),
-[131072x65536](flamegraphs/divrem_131072x65536_auto.svg),
-[tochars 10000](flamegraphs/tochars_10000x10_auto.svg), [fromchars 10000](flamegraphs/fromchars_10000x10_auto.svg),
-[gcd 1024](flamegraphs/gcd_1024x1024_auto.svg) (each has a `_gmpz.svg` sibling).
+Flame graphs: [add 16x16](../../tests/beman/big_int/perf/flamegraphs/add_16x16_auto.svg) / [gmpz](../../tests/beman/big_int/perf/flamegraphs/add_16x16_gmpz.svg),
+[add 1000](../../tests/beman/big_int/perf/flamegraphs/add_1000x1000_auto.svg) / [inplace](../../tests/beman/big_int/perf/flamegraphs/add_1000x1000_inplace.svg) / [gmpz](../../tests/beman/big_int/perf/flamegraphs/add_1000x1000_gmpz.svg),
+[mul 64](../../tests/beman/big_int/perf/flamegraphs/mul_64x64_auto.svg), [mul 1024](../../tests/beman/big_int/perf/flamegraphs/mul_1024x1024_auto.svg),
+[mul 16384](../../tests/beman/big_int/perf/flamegraphs/mul_16384x16384_auto.svg) / [gmpz](../../tests/beman/big_int/perf/flamegraphs/mul_16384x16384_gmpz.svg),
+[mul 262144](../../tests/beman/big_int/perf/flamegraphs/mul_262144x262144_auto.svg) / [gmpz](../../tests/beman/big_int/perf/flamegraphs/mul_262144x262144_gmpz.svg),
+[divrem 256x128](../../tests/beman/big_int/perf/flamegraphs/divrem_256x128_auto.svg), [4096x2048](../../tests/beman/big_int/perf/flamegraphs/divrem_4096x2048_auto.svg),
+[131072x65536](../../tests/beman/big_int/perf/flamegraphs/divrem_131072x65536_auto.svg),
+[tochars 10000](../../tests/beman/big_int/perf/flamegraphs/tochars_10000x10_auto.svg), [fromchars 10000](../../tests/beman/big_int/perf/flamegraphs/fromchars_10000x10_auto.svg),
+[gcd 1024](../../tests/beman/big_int/perf/flamegraphs/gcd_1024x1024_auto.svg) (each has a `_gmpz.svg` sibling).
 
 ### 4.2 Time saved if the linear helpers ran at GMP-like speed
 
@@ -555,7 +555,7 @@ GMP by 1.1-1.8x).
 
 ## 8. Appendix: reproducing
 
-The tools live in [`tools/`](tools/README.md): `gap_sweep.sh`, `selftest.sh`, `summarize.py`, `compare.py`,
+The tools live in [`tools/`](../../tests/beman/big_int/perf/tools/README.md): `gap_sweep.sh`, `selftest.sh`, `summarize.py`, `compare.py`,
 `probe_tables.py`, `bucket_tables.py`, `prof.sh`, `classify.py` and the standalone `tools/probe/` (see its README for inputs and
 outputs).
 
