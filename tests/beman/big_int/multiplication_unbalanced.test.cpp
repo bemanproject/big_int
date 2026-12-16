@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSL-1.0
 
 // Unbalanced products: the shape-aware runtime dispatch (Euclidean slicing and
-// the shape-aware FFT gate in src/mul_dispatch.cpp). Every shape is derived from
+// the shape-aware FFT gate in src/beman/big_int/mul_dispatch.cpp). Every shape is derived from
 // the detail:: tuning constants so the test tracks retuning. Each product is
 // checked against a two-prime residue, against an independent reference
 // (multiply_long, the unsliced dispatch, or the FFT kernel), in both argument
@@ -779,7 +779,8 @@ void check_division(const std::size_t la, const std::size_t lb, const std::uint6
 
 // Division shapes that reach the Barrett tier (divide_dispatch): (16 s + 5, s) with s at least barrett_march_cutoff
 // takes the full-depth march, and (8 m8 + 7, m8) at barrett_march8_cutoff takes the half-depth one. The march's
-// per-block products are balanced; the reciprocal's Newton steps (src/divide.cpp) are about 2:1 and slice.
+// per-block products are balanced; the reciprocal's Newton steps (src/beman/big_int/divide.cpp) are about 2:1 and
+// slice.
 TEST(MultiplicationUnbalanced, DivisionShapes) {
     const std::size_t s = std::max(2 * detail::toom_cook_3_cutoff + 33, detail::barrett_march_cutoff);
     check_division(16 * s + 5, s, 61);

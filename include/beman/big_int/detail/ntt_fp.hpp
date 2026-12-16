@@ -57,7 +57,7 @@ struct ntt_fp_modulus {
 // is FLINT's own default. Product ~2^149 bounds every convolution coefficient
 // (< 2^144) at b <= 50; the smallest 2-adicity (42) caps the transform length at
 // 2^42. Stored in ASCENDING order (p0 < p1 < p2) so the 3-prime Garner CRT in
-// src/fft_mul.cpp needs no extra residue reductions.
+// src/beman/big_int/fft_mul.cpp needs no extra residue reductions.
 inline constexpr ntt_fp_modulus ntt_fp_primes[3] = {
     ntt_fp_modulus::make(659706976665601ull, 11ull, 43ull),  // 75 * 2^43 + 1
     ntt_fp_modulus::make(699289395265537ull, 5ull, 42ull),   // 159 * 2^42 + 1
@@ -220,7 +220,7 @@ void ntt_fp_pointwise_impl(double* const         a,
 }
 
 // Per-ISA kernels (raw pointer + length, the dispatch signatures). Defined in the
-// matching src/ntt_fp_*.cpp, each instantiating the templates above with its
+// matching src/beman/big_int/ntt_fp_*.cpp, each instantiating the templates above with its
 // vector type.
 using ntt_fp_transform_fn = void (*)(double*, std::size_t, const double*, const ntt_fp_modulus&) noexcept;
 using ntt_fp_pointwise_fn = void (*)(double*, const double*, std::size_t, const ntt_fp_modulus&) noexcept;
@@ -258,7 +258,7 @@ void ntt_fp_build_twiddles(std::span<double>     tw,
                            const ntt_fp_modulus& m,
                            ntt_direction         direction) noexcept;
 
-// Public, dispatched entry points used by src/fft_mul.cpp.
+// Public, dispatched entry points used by src/beman/big_int/fft_mul.cpp.
 inline void
 ntt_fp_forward(const std::span<double> data, const std::span<const double> tw, const ntt_fp_modulus& m) noexcept {
     ntt_fp_dispatch().forward(data.data(), data.size(), tw.data(), m);

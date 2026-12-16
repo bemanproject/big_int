@@ -9,7 +9,7 @@
 // inline templates.
 //
 // The kernel-reach sizes below were picked by reading detail/mul_impl.hpp and
-// detail/div_impl.hpp (64-bit limbs) and src/mul_dispatch.cpp's tier ladder for
+// detail/div_impl.hpp (64-bit limbs) and src/beman/big_int/mul_dispatch.cpp's tier ladder for
 // one build; the cutoffs are per-configuration tuning constants, so other
 // configurations may route a given size to a neighbouring tier. That is fine
 // here: every tier lives in the static library, and the point is that the

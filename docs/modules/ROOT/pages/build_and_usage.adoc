@@ -218,7 +218,7 @@ cmake --preset gcc-release -DBEMAN_BIG_INT_NAMESPACE=mylib::big_int
 The library is partly compiled, so its sources and every consumer must agree on
 the namespace. CMake records it in the generated configuration header (see
 xref:#build_and_usage_config[Build configuration]). Without CMake, define the `BEMAN_BIG_INT_NAMESPACE`
-macro to the same value everywhere, both for the sources under `src/` and for
+macro to the same value everywhere, both for the sources under `src/beman/big_int/` and for
 every translation unit that includes the headers. The `*-release-namespace`
 presets build and run the whole test suite with
 `BEMAN_BIG_INT_NAMESPACE=wrapper::nested::big_int`. The examples use
@@ -252,7 +252,7 @@ compiling a consumer with different flags than the library (another `-march=`,
 A build that does not use CMake has no generated header: `detail/config.hpp`
 then detects features in every translation unit and falls back on the defaults
 below. Each can be overridden by defining the macro, identically for the
-sources under `src/` and for every translation unit that includes the headers.
+sources under `src/beman/big_int/` and for every translation unit that includes the headers.
 
 * `BEMAN_BIG_INT_X86_64_BMI2_ADX` is `1` when the compiler defines both
   `__BMI2__` and `__ADX__`, or when `BEMAN_BIG_INT_X86_64_AVX512_IFMA` is defined

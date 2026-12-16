@@ -72,14 +72,14 @@ include(infra/cmake/beman-install-library.cmake)
 
 add_library(
     beman.big_int
-    src/divide.cpp
-    src/karatsuba.cpp
-    src/mul_dispatch.cpp
-    src/mulmod_bnm1.cpp
-    src/toom_cook_3.cpp
-    src/toom_cook_4.cpp
-    src/toom_cook_6_5.cpp
-    src/toom_cook_8_5.cpp
+    src/beman/big_int/divide.cpp
+    src/beman/big_int/karatsuba.cpp
+    src/beman/big_int/mul_dispatch.cpp
+    src/beman/big_int/mulmod_bnm1.cpp
+    src/beman/big_int/toom_cook_3.cpp
+    src/beman/big_int/toom_cook_4.cpp
+    src/beman/big_int/toom_cook_6_5.cpp
+    src/beman/big_int/toom_cook_8_5.cpp
 )
 add_library(beman::big_int ALIAS beman.big_int)
 target_compile_features(beman.big_int PUBLIC cxx_std_23)
@@ -197,12 +197,12 @@ if(
     target_sources(
         beman.big_int
         PRIVATE
-            src/multiply_long_runtime_x86_64_generic.s
-            src/square_long_runtime_x86_64_generic.s
-            src/multiply_long_runtime_x86_64_bmi2_adx.s
-            src/square_long_runtime_x86_64_bmi2_adx.s
-            src/multiply_long_runtime_x86_64_avx512_ifma.s
-            src/square_long_runtime_x86_64_avx512_ifma.s
+            src/beman/big_int/multiply_long_runtime_x86_64_generic.s
+            src/beman/big_int/square_long_runtime_x86_64_generic.s
+            src/beman/big_int/multiply_long_runtime_x86_64_bmi2_adx.s
+            src/beman/big_int/square_long_runtime_x86_64_bmi2_adx.s
+            src/beman/big_int/multiply_long_runtime_x86_64_avx512_ifma.s
+            src/beman/big_int/square_long_runtime_x86_64_avx512_ifma.s
     )
     set(_bigint_x86_64_kernels TRUE)
     # The .s kernels select their Mach-O directives with .ifdef on this symbol
@@ -225,20 +225,20 @@ elseif(
     target_sources(
         beman.big_int
         PRIVATE
-            src/multiply_long_runtime_aarch64_generic.S
-            src/square_long_runtime_aarch64_generic.S
+            src/beman/big_int/multiply_long_runtime_aarch64_generic.S
+            src/beman/big_int/square_long_runtime_aarch64_generic.S
     )
 elseif(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
     enable_language(ASM_MASM)
     target_sources(
         beman.big_int
         PRIVATE
-            src/multiply_long_runtime_x86_64_generic.asm
-            src/square_long_runtime_x86_64_generic.asm
-            src/multiply_long_runtime_x86_64_bmi2_adx.asm
-            src/square_long_runtime_x86_64_bmi2_adx.asm
-            src/multiply_long_runtime_x86_64_avx512_ifma.asm
-            src/square_long_runtime_x86_64_avx512_ifma.asm
+            src/beman/big_int/multiply_long_runtime_x86_64_generic.asm
+            src/beman/big_int/square_long_runtime_x86_64_generic.asm
+            src/beman/big_int/multiply_long_runtime_x86_64_bmi2_adx.asm
+            src/beman/big_int/square_long_runtime_x86_64_bmi2_adx.asm
+            src/beman/big_int/multiply_long_runtime_x86_64_avx512_ifma.asm
+            src/beman/big_int/square_long_runtime_x86_64_avx512_ifma.asm
     )
     set(_bigint_x86_64_kernels TRUE)
 elseif(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "ARM64")
@@ -247,8 +247,8 @@ elseif(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "ARM64")
     target_sources(
         beman.big_int
         PRIVATE
-            src/multiply_long_runtime_aarch64_generic.asm
-            src/square_long_runtime_aarch64_generic.asm
+            src/beman/big_int/multiply_long_runtime_aarch64_generic.asm
+            src/beman/big_int/square_long_runtime_aarch64_generic.asm
     )
 endif()
 
@@ -420,11 +420,11 @@ if(_bigint_x86_64_kernels)
 endif()
 
 # Multiplication's FFT tier. By default it is an integer Montgomery NTT
-# (src/ntt.cpp, src/fft_mul.cpp): pure integer arithmetic, exact on every
+# (src/beman/big_int/ntt.cpp, src/beman/big_int/fft_mul.cpp): pure integer arithmetic, exact on every
 # conforming compiler with no floating-point-environment assumptions.
 #
 # BEMAN_BIG_INT_SIMD_MUL switches it to the faster double-precision FP NTT with
-# hand-written NEON/AVX2 SIMD kernels (src/ntt_fp_*.cpp, src/fft_mul_fp.cpp). That
+# hand-written NEON/AVX2 SIMD kernels (src/beman/big_int/ntt_fp_*.cpp, src/beman/big_int/fft_mul_fp.cpp). That
 # path is exact ONLY under round-to-nearest with no fast-math / FMA-contraction;
 # this build forbids those per TU below, but if you build with another system you
 # must guarantee that floating-point environment yourself. Opt in only then.
@@ -439,7 +439,10 @@ if(BEMAN_BIG_INT_SIMD_MUL)
     # consumer must agree on the path: config_generated.hpp records it.
     target_sources(
         beman.big_int
-        PRIVATE src/ntt_fp_scalar.cpp src/ntt_fp_dispatch.cpp src/fft_mul_fp.cpp
+        PRIVATE
+            src/beman/big_int/ntt_fp_scalar.cpp
+            src/beman/big_int/ntt_fp_dispatch.cpp
+            src/beman/big_int/fft_mul_fp.cpp
     )
 
     # The FP NTT relies on round-to-nearest and on its explicit FMAs being the ONLY
@@ -449,9 +452,9 @@ if(BEMAN_BIG_INT_SIMD_MUL)
         "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off;-fno-fast-math>$<$<CXX_COMPILER_ID:MSVC>:/fp:strict>"
     )
     set_source_files_properties(
-        src/ntt_fp_scalar.cpp
-        src/ntt_fp_dispatch.cpp
-        src/fft_mul_fp.cpp
+        src/beman/big_int/ntt_fp_scalar.cpp
+        src/beman/big_int/ntt_fp_dispatch.cpp
+        src/beman/big_int/fft_mul_fp.cpp
         PROPERTIES COMPILE_OPTIONS "${_bigint_fp_strict}"
     )
 
@@ -461,28 +464,31 @@ if(BEMAN_BIG_INT_SIMD_MUL)
     # (baseline ISA) selects it only after a runtime AVX2 check, so AVX instructions
     # stay confined to this one TU and never run on a CPU lacking them.
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
-        target_sources(beman.big_int PRIVATE src/ntt_fp_avx2.cpp)
+        target_sources(beman.big_int PRIVATE src/beman/big_int/ntt_fp_avx2.cpp)
         if(MSVC)
             set_source_files_properties(
-                src/ntt_fp_avx2.cpp
+                src/beman/big_int/ntt_fp_avx2.cpp
                 PROPERTIES COMPILE_OPTIONS "/arch:AVX2;${_bigint_fp_strict}"
             )
         else()
             set_source_files_properties(
-                src/ntt_fp_avx2.cpp
+                src/beman/big_int/ntt_fp_avx2.cpp
                 PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;${_bigint_fp_strict}"
             )
         endif()
     elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64")
-        target_sources(beman.big_int PRIVATE src/ntt_fp_neon.cpp)
+        target_sources(beman.big_int PRIVATE src/beman/big_int/ntt_fp_neon.cpp)
         set_source_files_properties(
-            src/ntt_fp_neon.cpp
+            src/beman/big_int/ntt_fp_neon.cpp
             PROPERTIES COMPILE_OPTIONS "${_bigint_fp_strict}"
         )
     endif()
 else()
     # Default: the integer Montgomery NTT. No floating-point-environment flags.
-    target_sources(beman.big_int PRIVATE src/ntt.cpp src/fft_mul.cpp)
+    target_sources(
+        beman.big_int
+        PRIVATE src/beman/big_int/ntt.cpp src/beman/big_int/fft_mul.cpp
+    )
 endif()
 
 target_sources(

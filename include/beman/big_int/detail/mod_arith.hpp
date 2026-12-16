@@ -5,7 +5,7 @@
 #define BEMAN_BIG_INT_MOD_ARITH_HPP
 
 // This header (and its src-only siblings: ntt.hpp, ntt_fp.hpp,
-// multiply_long_runtime.hpp, and simd/vec_*.hpp) is included only by src/*.cpp,
+// multiply_long_runtime.hpp, and simd/vec_*.hpp) is included only by src/beman/big_int/*.cpp,
 // which are compiled without BEMAN_BIG_INT_BUILD_MODULE. Its std-library
 // includes are therefore left unguarded on purpose: guarding them here would
 // silently drop these includes from the compiled library.
@@ -20,7 +20,7 @@ namespace detail {
 // Modular arithmetic over a single word-size prime, the foundation for the NTT
 // that backs FFT multiplication. Values are 64-bit regardless of the library
 // limb width: the chosen primes are 62-bit, so the transform always works in
-// 64-bit arithmetic and the packing layer (src/fft_mul.cpp) bridges to limbs.
+// 64-bit arithmetic and the packing layer (src/beman/big_int/fft_mul.cpp) bridges to limbs.
 //
 // Multiplication uses Montgomery reduction (REDC), which needs only a
 // 64x64->128 widening multiply (widening_mul) plus 64-bit add -- no 128-bit
@@ -29,7 +29,7 @@ namespace detail {
 // Montgomery form so a single mont_mul() maps an ordinary residue to the
 // ordinary-form product: mont_mul(a, to_mont(w)) == a*w mod p. (A Shoup
 // precomputed-quotient multiply was tried for the butterfly but measured slower
-// here -- see the note in src/ntt.cpp.)
+// here -- see the note in src/beman/big_int/ntt.cpp.)
 struct ntt_modulus {
     std::uint64_t p;          // the prime modulus (< 2^62)
     std::uint64_t n_prime;    // -p^-1 mod 2^64
