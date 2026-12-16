@@ -10,6 +10,8 @@ option(
 )
 
 file(GLOB TEST_SOURCES "*.test.cpp")
+# Built separately without linking the library; see beman_big_int_config_defaults_test.
+list(FILTER TEST_SOURCES EXCLUDE REGEX "/config_defaults\\.test\\.cpp$")
 
 # Boost.Multiprecision, for parity tests that cross-check beman::big_int against
 # boost::cpp_int. When lockfile.json supplies it as a subproject, mark it SYSTEM
@@ -102,12 +104,12 @@ target_compile_definitions(
 
 # detail/config.hpp's defaults for a build that does not use CMake. These targets
 # deliberately do not link beman::big_int, so config_generated.hpp is not on
-# their include path; config_defaults.cpp only checks macros, so nothing needs
+# their include path; config_defaults.test.cpp only checks macros, so nothing needs
 # the compiled library.
 function(beman_big_int_config_defaults_test name)
     cmake_parse_arguments(arg "" "" "DEFINITIONS;OPTIONS" ${ARGN})
     set(test_target beman.big_int.tests.config_defaults_${name})
-    add_executable(${test_target} config_defaults.cpp)
+    add_executable(${test_target} config_defaults.test.cpp)
     target_include_directories(
         ${test_target}
         PRIVATE "${PROJECT_SOURCE_DIR}/include"

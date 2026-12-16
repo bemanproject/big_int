@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: BSL-1.0
+
+# beman-tidy configuration.
+# See https://github.com/bemanproject/beman-tidy#configuration
+ignored_paths:
+  # libFuzzer targets, not unit tests.
+  - tests/beman/big_int/fuzzing
+  # Bare-metal benchmark application and startup code for the STM32 target.
+  - tests/beman/big_int/metal
+  # Performance benchmarks and their tooling, not unit tests.
+  - tests/beman/big_int/perf
+  # Helper translation unit linked into module/abi_compat.test.cpp.
+  - tests/beman/big_int/module/abi_compat_header_tu.cpp
