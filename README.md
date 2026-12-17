@@ -5,24 +5,8 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 SPDX-License-Identifier: BSL-1.0
 -->
 
-<p align="center">
-    <a href="https://github.com/bemanproject/beman/blob/main/images/badges">
-        <img src="https://github.com/bemanproject/beman/blob/main/images/badges/beman_badge-beman_library_under_development.svg" alt="Library Status"></a>
-    <a href="https://github.com/bemanproject/beman/blob/main/images/badges">
-        <img src="https://github.com/bemanproject/beman/blob/main/images/badges/cpp29.svg" alt="Standard Target"></a>
-    <a href="https://github.com/bemanproject/big_int/actions">
-        <img src="https://github.com/bemanproject/big_int/actions/workflows/ci_tests.yml/badge.svg" alt="Continuous Integration Tests"></a>
-    <a href="https://github.com/bemanproject/big_int/actions">
-        <img src="https://github.com/bemanproject/big_int/actions/workflows/pre-commit-check.yml/badge.svg" alt="Lint Check (pre-commit)"></a>
-    <a href="https://github.com/bemanproject/big_int/actions">
-        <img src="https://github.com/bemanproject/big_int/actions/workflows/fuzz.yml/badge.svg" alt="fuzz"></a>
-    <a href="https://github.com/bemanproject/big_int/actions">
-        <img src="https://github.com/bemanproject/big_int/actions/workflows/metal.yml/badge.svg" alt="metal"></a>
-    <a href="https://coveralls.io/github/bemanproject/big_int?branch=main">
-        <img src="https://coveralls.io/repos/github/bemanproject/big_int/badge.svg?branch=main" alt="Coverage"></a>
-    <a href="https://github.com/bemanproject/big_int/actions">
-        <img src="https://github.com/bemanproject/big_int/actions/workflows/publish.yml/badge.svg" alt="publish gh-pages"></a>
-</p>
+<!-- markdownlint-disable-next-line line-length -->
+[![Library Status](https://raw.githubusercontent.com/bemanproject/beman/refs/heads/main/images/badges/beman_badge-beman_library_under_development.svg)](https://github.com/bemanproject/beman/blob/main/docs/beman_library_maturity_model.md#the-beman-library-maturity-model) ![Standard Target](https://github.com/bemanproject/beman/blob/main/images/badges/cpp29.svg) [![Continuous Integration Tests](https://github.com/bemanproject/big_int/actions/workflows/ci_tests.yml/badge.svg)](https://github.com/bemanproject/big_int/actions) [![Lint Check (pre-commit)](https://github.com/bemanproject/big_int/actions/workflows/pre-commit-check.yml/badge.svg)](https://github.com/bemanproject/big_int/actions) [![fuzz](https://github.com/bemanproject/big_int/actions/workflows/fuzz.yml/badge.svg)](https://github.com/bemanproject/big_int/actions) [![metal](https://github.com/bemanproject/big_int/actions/workflows/metal.yml/badge.svg)](https://github.com/bemanproject/big_int/actions) [![Coverage](https://coveralls.io/repos/github/bemanproject/big_int/badge.svg?branch=main)](https://coveralls.io/github/bemanproject/big_int?branch=main) [![publish gh-pages](https://github.com/bemanproject/big_int/actions/workflows/publish.yml/badge.svg)](https://github.com/bemanproject/big_int/actions)
 
 **Implements**: `std::big_int` proposed in [P4444](https://isocpp.org/files/papers/D4444R0.html).
 
