@@ -810,6 +810,25 @@ div_3by2_preinv(const T u2, const T u1, const T u0, const T d1, const T d0, cons
     return {q1, {.low_bits = r0, .high_bits = r1}};
 }
 
+// Like `std::countl_zero`, but always supports `_BitInt`.
+template <unsigned_integer T>
+[[nodiscard]] constexpr int countl_zero(T value) noexcept {
+#ifdef BEMAN_BIG_INT_BUILTIN_CLZG
+    return BEMAN_BIG_INT_BUILTIN_CLZG(value);
+#else
+    if constexpr (requires { std::countl_zero(value); }) {
+        return std::countl_zero(value);
+    } else {
+        int result = 0;
+        while (value != 0) {
+            ++result;
+            value >>= 1;
+        }
+        return static_cast<int>(width_v<T>) - result;
+    }
+#endif
+}
+
 } // namespace detail
 BEMAN_BIG_INT_END_NAMESPACE
 
