@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   auto-update-pre-commit:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-update-pre-commit.yml@1.7.6
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-update-pre-commit.yml@ddc85ab0c3a15b90f9d7d7b9cb5122abfbc586d9
     secrets:
       APP_ID: ${{ secrets.AUTO_PR_BOT_APP_ID }}
       PRIVATE_KEY: ${{ secrets.AUTO_PR_BOT_PRIVATE_KEY }}

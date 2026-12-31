@@ -20,10 +20,10 @@ permissions:
 
 jobs:
   beman-submodule-check:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-submodule-check.yml@1.7.6
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-submodule-check.yml@ddc85ab0c3a15b90f9d7d7b9cb5122abfbc586d9
 
   preset-test:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-preset-test.yml@1.7.6
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-preset-test.yml@ddc85ab0c3a15b90f9d7d7b9cb5122abfbc586d9
     with:
       matrix_config: >
         [
@@ -44,8 +44,11 @@ jobs:
           {"preset": "gcc-release-module", "image": "ghcr.io/bemanproject/infra-containers-gcc:latest"}
         ]
 
+  # Clang 17 and 18 use specific libstdc++ versions. They lack the sized
+  # deallocation overloads by default (bemanproject/big_int#429), and libstdc++
+  # 14's <tuple> does not compile with Clang 17 in C++23 mode.
   build-and-test:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-build-and-test.yml@1.7.6
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-build-and-test.yml@ddc85ab0c3a15b90f9d7d7b9cb5122abfbc586d9
     with:
       matrix_config: >
         {
@@ -113,10 +116,21 @@ jobs:
                 }
               ]
             },
-            { "versions": ["18", "17"],
+            { "versions": ["18"],
               "tests": [
                 { "cxxversions": ["c++26", "c++23"],
-                  "tests": [{"stdlibs": ["libc++"], "tests": ["Release.Default"]}]
+                  "tests": [
+                    {"stdlibs": ["libstdc++-14", "libc++"], "tests": ["Release.Default"]}
+                  ]
+                }
+              ]
+            },
+            { "versions": ["17"],
+              "tests": [
+                { "cxxversions": ["c++26", "c++23"],
+                  "tests": [
+                    {"stdlibs": ["libstdc++-13", "libc++"], "tests": ["Release.Default"]}
+                  ]
                 }
               ]
             }
@@ -173,39 +187,6 @@ jobs:
           arch: arm64
       - run: cmake --preset ${{ matrix.preset }} --log-level=VERBOSE
       - run: cmake --workflow --preset ${{ matrix.preset }}
-
-  # Standalone job: the reusable build-and-test workflow's Clang images ship
-  # GCC 16's libstdc++, which Clang 17 and 18 cannot use, so its Clang 17/18
-  # rows test libc++ only. This job pairs the ubuntu-24.04 runner's own
-  # clang-17/clang-18 with its older libstdc++, where Clang < 19 lacks the
-  # sized deallocation overloads by default (bemanproject/big_int#429).
-  # Clang 17 gets libstdc++ 13: libstdc++ 14's <tuple> does not compile with
-  # Clang 17 in C++23 mode (GoogleTest itself fails).
-  clang-libstdcxx:
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { version: "18", libstdcxx: "14", cxxversion: "26" }
-          - { version: "18", libstdcxx: "14", cxxversion: "23" }
-          - { version: "17", libstdcxx: "13", cxxversion: "26" }
-          - { version: "17", libstdcxx: "13", cxxversion: "23" }
-    name: "clang ${{ matrix.version }} c++${{ matrix.cxxversion }} libstdc++ ${{ matrix.libstdcxx }} Release"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: 4.3.3
-      - run: >-
-          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_CXX_STANDARD=${{ matrix.cxxversion }}
-          -DCMAKE_C_COMPILER=clang-${{ matrix.version }}
-          -DCMAKE_CXX_COMPILER=clang++-${{ matrix.version }}
-          -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/${{ matrix.libstdcxx }}
-          -DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=./infra/cmake/use-fetch-content.cmake
-      - run: cmake --build build
-      - run: ctest --test-dir build --output-on-failure -j4
 
   # Standalone job: hosted runners are not guaranteed to have AVX-512 IFMA
   # hardware, so the IFMA=ON build and its kernel tests run under Intel SDE
@@ -265,7 +246,7 @@ jobs:
   # for each feature combination, then builds the repository with the vcpkg
   # toolchain and the root vcpkg.json.
   vcpkg-ci:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-vcpkg-ci.yml@1.7.6
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-vcpkg-ci.yml@ddc85ab0c3a15b90f9d7d7b9cb5122abfbc586d9
     with:
       port_name: beman-big-int
       feature_combinations: |
@@ -298,9 +279,9 @@ jobs:
       - run: conan create . -s compiler.cppstd=23 --build=missing
 
   create-issue-when-fault:
-    needs: [preset-test, build-and-test, msvc-arm64, clang-libstdcxx, ifma-sde-linux, ifma-sde-windows, vcpkg-ci, conan]
+    needs: [preset-test, build-and-test, msvc-arm64, ifma-sde-linux, ifma-sde-windows, vcpkg-ci, conan]
     if: failure() && github.event_name == 'schedule'
     permissions:
       contents: read
       issues: write
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-create-issue-when-fault.yml@1.7.6
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-create-issue-when-fault.yml@ddc85ab0c3a15b90f9d7d7b9cb5122abfbc586d9

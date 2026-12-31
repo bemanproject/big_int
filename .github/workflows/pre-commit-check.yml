@@ -16,4 +16,4 @@ permissions:
 
 jobs:
   pre-commit:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-pre-commit.yml@1.7.6
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-pre-commit.yml@ddc85ab0c3a15b90f9d7d7b9cb5122abfbc586d9
