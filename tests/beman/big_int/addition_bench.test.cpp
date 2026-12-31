@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // SPDX-License-Identifier: BSL-1.0
 
+#include <beman/big_int/detail/config.hpp>
+
+// With TSan and -O3, GCC 15 and newer warn about a memcpy in cpp_int's resize(). It is
+// a false positive: that path needs a capacity of 0, which cpp_int never has.
+BEMAN_BIG_INT_DIAGNOSTIC_PUSH()
+BEMAN_BIG_INT_DIAGNOSTIC_IGNORED_GCC("-Wstringop-overflow")
 #include <boost/multiprecision/cpp_int.hpp>
+BEMAN_BIG_INT_DIAGNOSTIC_POP()
+
 #include <beman/big_int.hpp>
 #include <gtest/gtest.h>
 #include <span>
