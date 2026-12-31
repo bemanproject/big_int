@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <forward_list>
 #include <iterator>
 #include <ranges>
@@ -149,6 +150,53 @@ consteval bool test_from_random_access_iterator_pair_construction() {
 }
 static_assert(test_from_random_access_iterator_pair_construction());
 
+consteval bool test_from_narrow_limb_iterator_pair_construction() {
+    const std::array<std::uint8_t, 10> limbs{1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 9U, 10U};
+    const big_int                      x{limbs.begin(), limbs.end()};
+    if constexpr (BEMAN_BIG_INT_NAMESPACE::detail::width_v<uint_multiprecision_t> == 64) {
+        return x.representation().size() == 2 &&                 //
+               x.representation()[0] == 0x0807060504030201ULL && //
+               x.representation()[1] == 0x0000000000000A09ULL;
+    } else {
+        return x.representation().size() == 3 &&       //
+               x.representation()[0] == 0x04030201U && //
+               x.representation()[1] == 0x08070605U && //
+               x.representation()[2] == 0x00000A09U;
+    }
+}
+static_assert(test_from_narrow_limb_iterator_pair_construction());
+
+consteval bool test_from_short_narrow_limb_iterator_pair_construction() {
+    const std::array<std::uint8_t, 4> limbs{1U, 2U, 3U, 4U};
+    const big_int                     x{limbs.begin(), limbs.end()};
+    return x.representation().size() == 1 && x.representation()[0] == 0x04030201U;
+}
+static_assert(test_from_short_narrow_limb_iterator_pair_construction());
+
+#if BEMAN_BIG_INT_BITINT_MAXWIDTH >= 70
+consteval bool test_from_irregular_width_limb_iterator_pair_construction() {
+    using source_limb = ::bit_uint<70>;
+    const std::array<source_limb, 2> limbs{(source_limb{0x2AU} << 64U) | source_limb{0x0123456789ABCDEFULL},
+                                           (source_limb{0x15U} << 64U) | source_limb{0xFEDCBA9876543210ULL}};
+    const big_int                    x{limbs.begin(), limbs.end()};
+    const std::array<source_limb, 1> short_limbs{source_limb{1U}};
+    const big_int                    short_value{short_limbs.begin(), short_limbs.end()};
+    if (short_value.representation().size() != 1 || short_value.representation()[0] != 1U) {
+        return false;
+    }
+    if constexpr (BEMAN_BIG_INT_NAMESPACE::detail::width_v<uint_multiprecision_t> == 64) {
+        const auto expected_middle =
+            static_cast<uint_multiprecision_t>(limbs[0] >> 64U) | static_cast<uint_multiprecision_t>(limbs[1] << 6U);
+        return x.representation().size() == 3 && x.representation()[0] == 0x0123456789ABCDEFULL &&
+               x.representation()[1] == expected_middle &&
+               x.representation()[2] == static_cast<uint_multiprecision_t>(limbs[1] >> 58U);
+    } else {
+        return true;
+    }
+}
+static_assert(test_from_irregular_width_limb_iterator_pair_construction());
+#endif
+
 // ----- runtime tests -----
 
 TEST(BasicConstruction, DefaultConstruction) {
@@ -234,6 +282,45 @@ TEST(BasicConstruction, FromRandomAccessIteratorPair) {
     EXPECT_EQ(x.representation_capacity(), 2U); // Did not over-allocate
 }
 
+TEST(BasicConstruction, FromRandomAccessIteratorPairNarrowLimbs) {
+    const std::array<std::uint8_t, 10> limbs{1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 9U, 10U};
+    const big_int                      x{limbs.begin(), limbs.end()};
+    if constexpr (BEMAN_BIG_INT_NAMESPACE::detail::width_v<uint_multiprecision_t> == 64) {
+        ASSERT_EQ(x.representation().size(), 2U);
+        EXPECT_EQ(x.representation()[0], 0x0807060504030201ULL);
+        EXPECT_EQ(x.representation()[1], 0x0000000000000A09ULL);
+    } else {
+        ASSERT_EQ(x.representation().size(), 3U);
+        EXPECT_EQ(x.representation()[0], 0x04030201U);
+        EXPECT_EQ(x.representation()[1], 0x08070605U);
+        EXPECT_EQ(x.representation()[2], 0x00000A09U);
+    }
+}
+
+TEST(BasicConstruction, FromRandomAccessIteratorPairWideLimbWithZeroHighChunk) {
+#if BEMAN_BIG_INT_BITINT_MAXWIDTH >= 65
+    const std::array<::bit_uint<65>, 1> limbs{::bit_uint<65>{3U}};
+    const big_int                       x{limbs.begin(), limbs.end()};
+    ASSERT_EQ(x.representation().size(), 1U);
+    EXPECT_EQ(x.representation()[0], 3U);
+#endif
+}
+
+TEST(BasicConstruction, FromRandomAccessIteratorPairTwentyFourBitLimbs) {
+#if BEMAN_BIG_INT_BITINT_MAXWIDTH >= 24
+    const std::array<::bit_uint<24>, 3> limbs{0xFFFFFFU, 0xFFFFFFU, 1U};
+    const big_int                       x{limbs.begin(), limbs.end()};
+    if constexpr (BEMAN_BIG_INT_NAMESPACE::detail::width_v<uint_multiprecision_t> == 64) {
+        ASSERT_EQ(x.representation().size(), 1U);
+        EXPECT_EQ(x.representation()[0], 0x1'FFFF'FFFF'FFFFULL);
+    } else {
+        ASSERT_EQ(x.representation().size(), 2U);
+        EXPECT_EQ(x.representation()[0], 0xFFFF'FFFFU);
+        EXPECT_EQ(x.representation()[1], 0x1'FFFFU);
+    }
+#endif
+}
+
 TEST(BasicConstruction, FromSizedForwardIteratorPair) {
     const std::array<uint_multiprecision_t, 4> limbs{0x1234U, 0x5678U, 0U, 0U};
     const big_int empty{sized_forward_iterator{limbs.data()}, sized_forward_sentinel{limbs.data()}};
@@ -261,4 +348,24 @@ TEST(BasicConstruction, FromUnsizedInputIteratorPair) {
     EXPECT_EQ(x.representation()[1], 0x5678U);
     EXPECT_GE(x.representation_capacity(), 2U);
     EXPECT_LE(x.representation_capacity(), 4U);
+}
+
+TEST(BasicConstruction, FromUnsizedInputIteratorPairNarrowLimbs) {
+    std::forward_list<std::uint8_t> short_limbs{1U, 2U, 3U, 4U};
+    const big_int                   short_value{short_limbs.begin(), short_limbs.end()};
+    ASSERT_EQ(short_value.representation().size(), 1U);
+    EXPECT_EQ(short_value.representation()[0], 0x04030201U);
+
+    std::forward_list<std::uint8_t> limbs{1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 9U, 10U};
+    const big_int                   value{limbs.begin(), limbs.end()};
+    if constexpr (BEMAN_BIG_INT_NAMESPACE::detail::width_v<uint_multiprecision_t> == 64) {
+        ASSERT_EQ(value.representation().size(), 2U);
+        EXPECT_EQ(value.representation()[0], 0x0807'0605'0403'0201ULL);
+        EXPECT_EQ(value.representation()[1], 0x0000'0000'0000'0A09ULL);
+    } else {
+        ASSERT_EQ(value.representation().size(), 3U);
+        EXPECT_EQ(value.representation()[0], 0x0403'0201U);
+        EXPECT_EQ(value.representation()[1], 0x0807'0605U);
+        EXPECT_EQ(value.representation()[2], 0x0000'0A09U);
+    }
 }

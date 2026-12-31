@@ -27,6 +27,7 @@
 #include <beman/big_int/detail/config.hpp>
 #include <beman/big_int/detail/div_impl.hpp>
 #include <beman/big_int/detail/floats.hpp>
+#include <beman/big_int/detail/limb_transformer.hpp>
 #include <beman/big_int/detail/mul_impl.hpp>
 #include <beman/big_int/detail/wide_ops.hpp>
 #include <beman/big_int/detail/siphash.hpp>
@@ -1305,9 +1306,8 @@ template <std::input_iterator I, std::sentinel_for<I> S>
 constexpr basic_big_int<b, L, A>::basic_big_int(I begin, S end, const allocator_type& a)
     : m_capacity{0}, m_size_and_sign{1}, m_storage{}, m_alloc{a} {
 
-    static_assert(detail::width_v<std::iter_value_t<I>> == detail::width_v<limb_type>,
-                  "Sorry, arbitrary input limb widths are not supported yet.");
-    static_assert(detail::unsigned_integer<std::iter_value_t<I>>, "Sorry, signed input limbs are not supported yet.");
+    using input_limb_type = std::iter_value_t<I>;
+    static_assert(detail::unsigned_integer<input_limb_type>, "Sorry, signed input limbs are not supported yet.");
 
     if constexpr (std::random_access_iterator<S>) {
         // Trim any trailing zeroes immediately.
@@ -1326,14 +1326,34 @@ constexpr basic_big_int<b, L, A>::basic_big_int(I begin, S end, const allocator_
         const auto range_size = end - begin;
         // Should have been ensured by the loop above:
         BEMAN_BIG_INT_DEBUG_ASSERT(range_size > 0);
-        reserve_representation(static_cast<size_type>(range_size));
+        const auto output_size = [&] -> std::size_t {
+            if constexpr (detail::width_v<input_limb_type> == detail::width_v<limb_type>) {
+                return detail::limb_transformer_output_size<input_limb_type>(static_cast<size_type>(range_size));
+            } else {
+                auto most_significant = end;
+                --most_significant;
+                return detail::limb_transformer_output_size<input_limb_type>(static_cast<size_type>(range_size),
+                                                                             *most_significant);
+            }
+        }();
+        reserve_representation(output_size);
 
-        auto* dst = limb_ptr();
-        for (; begin != end; ++begin, ++dst) {
-            std::construct_at(dst, static_cast<limb_type>(*begin));
+        auto*       dst     = limb_ptr();
+        auto* const dst_end = dst + output_size;
+        const auto  emit    = [&dst, dst_end](const limb_type limb) {
+            if (dst != dst_end) {
+                std::construct_at(dst, limb);
+                ++dst;
+            }
+        };
+        detail::limb_transformer<input_limb_type, decltype(emit)> transformer{emit};
+        for (; begin != end; ++begin) {
+            transformer.push_limb(*begin);
         }
+        transformer.flush();
 
-        unchecked_set_limb_count(static_cast<std::uint32_t>(range_size));
+        BEMAN_BIG_INT_DEBUG_ASSERT(dst == dst_end);
+        unchecked_set_limb_count(static_cast<std::uint32_t>(output_size));
         BEMAN_BIG_INT_DEBUG_ASSERT(dst[-1] != 0);
     } else if constexpr (std::ranges::sized_range<std::ranges::subrange<I, S>>) {
         const auto range_size = std::ranges::size(std::ranges::subrange(begin, end));
@@ -1344,28 +1364,46 @@ constexpr basic_big_int<b, L, A>::basic_big_int(I begin, S end, const allocator_
         if (range_size == 0) [[unlikely]] {
             return;
         }
-        reserve_representation(static_cast<size_type>(range_size));
+        const auto output_size = detail::limb_transformer_output_size<input_limb_type>(range_size);
+        reserve_representation(output_size);
 
-        auto* dst = limb_ptr();
-        for (; begin != end; ++begin, ++dst) {
-            std::construct_at(dst, static_cast<limb_type>(*begin));
+        auto*      dst = limb_ptr();
+        size_type  output_count{};
+        const auto emit = [&dst, &output_count](const limb_type limb) {
+            std::construct_at(dst, limb);
+            ++dst;
+            ++output_count;
+        };
+        detail::limb_transformer<input_limb_type, decltype(emit)> transformer{emit};
+        for (; begin != end; ++begin) {
+            transformer.push_limb(*begin);
         }
+        transformer.flush();
 
-        unchecked_set_limb_count(static_cast<std::uint32_t>(range_size));
+        BEMAN_BIG_INT_DEBUG_ASSERT(output_count == output_size);
+        unchecked_set_limb_count(static_cast<std::uint32_t>(output_count));
         unchecked_trim_magnitude();
         shrink_if_consteval();
     } else {
         if (begin == end) {
             return;
         }
-        m_storage.limbs[0] = static_cast<limb_type>(*begin);
-        ++begin;
 
-        // We always have at least one limb (even at the start of the constructor body),
-        // so we can only start pushing backing limbs starting with the second limb.
+        size_type  output_count{};
+        const auto emit = [this, &output_count](const limb_type limb) {
+            if (output_count == 0) {
+                limb_ptr()[0] = limb;
+            } else {
+                push_back_limb(limb);
+            }
+            ++output_count;
+        };
+        detail::limb_transformer<input_limb_type, decltype(emit)> transformer{emit};
         for (; begin != end; ++begin) {
-            push_back_limb(static_cast<limb_type>(*begin));
+            transformer.push_limb(*begin);
         }
+        transformer.flush();
+
         unchecked_trim_magnitude();
         shrink_if_consteval();
     }

@@ -175,6 +175,10 @@
         #define BEMAN_BIG_INT_HAS_BUILTIN_MUL_OVERFLOW 1
     #endif
 
+    #if BEMAN_BIG_INT_DETECT_BUILTIN(__builtin_clzg)
+        #define BEMAN_BIG_INT_HAS_BUILTIN_CLZG 1
+    #endif
+
     #if BEMAN_BIG_INT_DETECT_BUILTIN(__builtin_addc)
         #define BEMAN_BIG_INT_HAS_BUILTIN_ADDC 1
     #endif
@@ -454,6 +458,10 @@
 
 #ifdef BEMAN_BIG_INT_HAS_BUILTIN_MUL_OVERFLOW
     #define BEMAN_BIG_INT_BUILTIN_MUL_OVERFLOW(...) __builtin_mul_overflow(__VA_ARGS__)
+#endif
+
+#ifdef BEMAN_BIG_INT_HAS_BUILTIN_CLZG
+    #define BEMAN_BIG_INT_BUILTIN_CLZG(...) __builtin_clzg(__VA_ARGS__)
 #endif
 
 #ifdef BEMAN_BIG_INT_HAS_BUILTIN_ADDC
