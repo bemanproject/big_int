@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   vcpkg-release:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-vcpkg-release.yml@1.7.6
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-vcpkg-release.yml@67abdd9ca6b52e4a680679e410eefacd2d01cdf9 # 1.8.0
     with:
       port_name: beman-big-int
     secrets:
